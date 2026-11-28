@@ -12,9 +12,46 @@ type Visit = {
   created_at: string;
 };
 
-type StatCardProps = {
-  title: string;
-  value: string | number;
+type DeviceType = "mobile" | "desktop";
+
+type VisitBreakdown = {
+  key: string;
+  views: number;
+  visitors: number;
+};
+
+type DeviceStatistics = {
+  todayViews: number;
+  todayVisitors: number;
+  sevenDayViews: number;
+  sevenDayVisitors: number;
+  thirtyDayViews: number;
+  thirtyDayVisitors: number;
+  daily: {
+    date: Date;
+    views: number;
+    visitors: number;
+  }[];
+};
+
+const DEVICE_CONFIG: Record<
+  DeviceType,
+  { title: string; subtitle: string; color: string; barColor: string; icon: string }
+> = {
+  mobile: {
+    title: "Mobile",
+    subtitle: "Điện thoại",
+    color: "text-sky-700",
+    barColor: "bg-sky-500",
+    icon: "📱",
+  },
+  desktop: {
+    title: "Website",
+    subtitle: "Máy tính / Desktop",
+    color: "text-indigo-700",
+    barColor: "bg-indigo-500",
+    icon: "💻",
+  },
 };
 
 export default function VisitorStatisticsPage() {
@@ -73,6 +110,36 @@ export default function VisitorStatisticsPage() {
       (visit) => new Date(visit.created_at) >= startToday
     );
 
+    const getTodayBreakdown = (
+      source: Visit[],
+      getKey: (visit: Visit) => string | null
+    ): VisitBreakdown[] => {
+      const grouped = new Map<string, { views: number; sessions: Set<string> }>();
+
+      for (const visit of source) {
+        const key = getKey(visit);
+        if (!key) continue;
+
+        const current = grouped.get(key) ?? {
+          views: 0,
+          sessions: new Set<string>(),
+        };
+
+        current.views += 1;
+        if (visit.session_id) current.sessions.add(visit.session_id);
+        grouped.set(key, current);
+      }
+
+      return Array.from(grouped.entries())
+        .map(([key, value]) => ({
+          key,
+          views: value.views,
+          visitors: value.sessions.size,
+        }))
+        .sort((a, b) => b.views - a.views)
+        .slice(0, 10);
+    };
+
     const sevenDayVisits = visits.filter(
       (visit) => new Date(visit.created_at) >= start7Days
     );
@@ -81,25 +148,52 @@ export default function VisitorStatisticsPage() {
       (visit) => new Date(visit.created_at) >= start30Days
     );
 
-    const todayVisitors = new Set(
-      todayVisits.map((visit) => visit.session_id)
-    ).size;
+    const getDeviceStatistics = (device: DeviceType): DeviceStatistics => {
+      const deviceToday = todayVisits.filter(
+        (visit) => visit.device_type?.toLowerCase() === device
+      );
+      const deviceSevenDays = sevenDayVisits.filter(
+        (visit) => visit.device_type?.toLowerCase() === device
+      );
+      const deviceThirtyDays = thirtyDayVisits.filter(
+        (visit) => visit.device_type?.toLowerCase() === device
+      );
 
-    const sevenDayVisitors = new Set(
-      sevenDayVisits.map((visit) => visit.session_id)
-    ).size;
+      const daily = Array.from({ length: 7 }, (_, index) => {
+        const date = new Date(start7Days);
+        date.setDate(start7Days.getDate() + index);
 
-    const thirtyDayVisitors = new Set(
-      thirtyDayVisits.map((visit) => visit.session_id)
-    ).size;
+        const nextDate = new Date(date);
+        nextDate.setDate(date.getDate() + 1);
 
-    const mobile = thirtyDayVisits.filter(
-      (visit) => visit.device_type === "mobile"
-    ).length;
+        const dayVisits = deviceSevenDays.filter((visit) => {
+          const visitDate = new Date(visit.created_at);
+          return visitDate >= date && visitDate < nextDate;
+        });
 
-    const desktop = thirtyDayVisits.filter(
-      (visit) => visit.device_type === "desktop"
-    ).length;
+        return {
+          date,
+          views: dayVisits.length,
+          visitors: new Set(dayVisits.map((visit) => visit.session_id)).size,
+        };
+      });
+
+      return {
+        todayViews: deviceToday.length,
+        todayVisitors: new Set(
+          deviceToday.map((visit) => visit.session_id)
+        ).size,
+        sevenDayViews: deviceSevenDays.length,
+        sevenDayVisitors: new Set(
+          deviceSevenDays.map((visit) => visit.session_id)
+        ).size,
+        thirtyDayViews: deviceThirtyDays.length,
+        thirtyDayVisitors: new Set(
+          deviceThirtyDays.map((visit) => visit.session_id)
+        ).size,
+        daily,
+      };
+    };
 
     const pageCounts = new Map<string, number>();
 
@@ -129,49 +223,15 @@ export default function VisitorStatisticsPage() {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 10);
 
-    const daily = Array.from({ length: 7 }, (_, index) => {
-      const date = new Date(start7Days);
-      date.setDate(start7Days.getDate() + index);
-
-      const nextDate = new Date(date);
-      nextDate.setDate(date.getDate() + 1);
-
-      const dayVisits = sevenDayVisits.filter((visit) => {
-        const visitDate = new Date(visit.created_at);
-
-        return visitDate >= date && visitDate < nextDate;
-      });
-
-      const visitors = new Set(
-        dayVisits.map((visit) => visit.session_id)
-      ).size;
-
-      return {
-        date,
-        views: dayVisits.length,
-        visitors,
-      };
-    });
-
     return {
-      todayViews: todayVisits.length,
-      todayVisitors,
-      sevenDayViews: sevenDayVisits.length,
-      sevenDayVisitors,
-      thirtyDayViews: thirtyDayVisits.length,
-      thirtyDayVisitors,
-      mobile,
-      desktop,
+      mobile: getDeviceStatistics("mobile"),
+      desktop: getDeviceStatistics("desktop"),
+      todayPages: getTodayBreakdown(todayVisits, (visit) => visit.page_path),
+      todayHotels: getTodayBreakdown(todayVisits, (visit) => visit.hotel_slug),
       popularPages,
       popularHotels,
-      daily,
     };
   }, [visits]);
-
-  const maxDailyViews = Math.max(
-    ...statistics.daily.map((item) => item.views),
-    1
-  );
 
   const formatDate = (date: Date) =>
     new Intl.DateTimeFormat("vi-VN", {
@@ -180,10 +240,7 @@ export default function VisitorStatisticsPage() {
     }).format(date);
 
   const formatPage = (path: string) => {
-    if (path === "/") {
-      return "Trang chủ";
-    }
-
+    if (path === "/") return "Trang chủ";
     return path;
   };
 
@@ -200,115 +257,244 @@ export default function VisitorStatisticsPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl">
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
           Thống kê truy cập
         </h1>
-
         <p className="mt-1 text-sm text-slate-500">
-          Theo dõi lượt xem và khách truy cập website.
+          Theo dõi lượt xem và khách truy cập theo từng thiết bị.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
-        <StatCard
-          title="Lượt xem hôm nay"
-          value={loading ? "—" : statistics.todayViews}
-        />
+      {/* Hôm nay là khu vực thống kê chính */}
+      <section className="grid gap-4 lg:grid-cols-2">
+        {(["mobile", "desktop"] as DeviceType[]).map((device) => {
+          const config = DEVICE_CONFIG[device];
+          const stats = statistics[device];
 
-        <StatCard
-          title="Khách hôm nay"
-          value={loading ? "—" : statistics.todayVisitors}
-        />
-
-        <StatCard
-          title="Lượt xem 7 ngày"
-          value={loading ? "—" : statistics.sevenDayViews}
-        />
-
-        <StatCard
-          title="Khách 7 ngày"
-          value={loading ? "—" : statistics.sevenDayVisitors}
-        />
-
-        <StatCard
-          title="Lượt xem 30 ngày"
-          value={loading ? "—" : statistics.thirtyDayViews}
-        />
-
-        <StatCard
-          title="Khách 30 ngày"
-          value={loading ? "—" : statistics.thirtyDayVisitors}
-        />
-      </div>
-
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <StatCard
-          title="Mobile — 30 ngày"
-          value={loading ? "—" : statistics.mobile}
-        />
-
-        <StatCard
-          title="Desktop — 30 ngày"
-          value={loading ? "—" : statistics.desktop}
-        />
-      </div>
-
-      <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6">
-        <h2 className="font-semibold text-slate-900">
-          Lượt xem trong 7 ngày
-        </h2>
-
-        <p className="mt-1 text-xs text-slate-500">
-          Lượt xem và khách truy cập theo từng ngày.
-        </p>
-
-        <div className="mt-8 flex h-64 items-end gap-2 sm:gap-4">
-          {statistics.daily.map((item) => {
-            const height =
-              item.views === 0
-                ? 4
-                : Math.max(
-                    12,
-                    Math.round(
-                      (item.views / maxDailyViews) * 200
-                    )
-                  );
-
-            return (
-              <div
-                key={item.date.toISOString()}
-                className="flex min-w-0 flex-1 flex-col items-center justify-end"
-              >
-                <div className="mb-2 text-xs font-medium text-slate-600">
-                  {item.views}
+          return (
+            <div
+              key={device}
+              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                <div>
+                  <h2 className={`text-lg font-bold ${config.color}`}>
+                    {config.icon} {config.title}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {config.subtitle}
+                  </p>
                 </div>
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+                  Hôm nay
+                </span>
+              </div>
 
-                <div
-                  className="w-full max-w-12 rounded-t-lg bg-sky-500"
-                  style={{ height: `${height}px` }}
-                />
-
-                <div className="mt-2 text-[10px] text-slate-400 sm:text-xs">
-                  {formatDate(item.date)}
+              <div className="grid grid-cols-2 gap-3 p-5">
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <p className="text-sm font-medium text-slate-500">
+                    Lượt xem hôm nay
+                  </p>
+                  <p className={`mt-2 text-4xl font-bold tracking-tight ${config.color}`}>
+                    {loading ? "—" : stats.todayViews.toLocaleString("vi-VN")}
+                  </p>
                 </div>
-
-                <div className="mt-1 text-[10px] text-slate-400">
-                  {item.visitors} khách
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <p className="text-sm font-medium text-slate-500">
+                    Khách hôm nay
+                  </p>
+                  <p className="mt-2 text-4xl font-bold tracking-tight text-slate-900">
+                    {loading ? "—" : stats.todayVisitors.toLocaleString("vi-VN")}
+                  </p>
                 </div>
               </div>
-            );
-          })}
-        </div>
+
+              <div className="grid grid-cols-2 gap-3 px-5 pb-5">
+                <div className="border-t border-slate-100 pt-3">
+                  <p className="text-xs text-slate-500">7 ngày gần nhất</p>
+                  <p className="mt-1 text-base font-semibold text-slate-800">
+                    {loading ? "—" : stats.sevenDayViews.toLocaleString("vi-VN")}
+                    <span className="ml-1 text-xs font-normal text-slate-500">
+                      lượt xem
+                    </span>
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {loading ? "—" : stats.sevenDayVisitors.toLocaleString("vi-VN")} khách
+                  </p>
+                </div>
+                <div className="border-t border-slate-100 pt-3">
+                  <p className="text-xs text-slate-500">30 ngày gần nhất</p>
+                  <p className="mt-1 text-base font-semibold text-slate-800">
+                    {loading ? "—" : stats.thirtyDayViews.toLocaleString("vi-VN")}
+                    <span className="ml-1 text-xs font-normal text-slate-500">
+                      lượt xem
+                    </span>
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {loading ? "—" : stats.thirtyDayVisitors.toLocaleString("vi-VN")} khách
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </section>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      {/* Biểu đồ riêng cho từng thiết bị */}
+      <section className="mt-6 grid gap-4 lg:grid-cols-2">
+        {(["mobile", "desktop"] as DeviceType[]).map((device) => {
+          const config = DEVICE_CONFIG[device];
+          const stats = statistics[device];
+          const maxDailyViews = Math.max(
+            ...stats.daily.map((item) => item.views),
+            1
+          );
+
+          return (
+            <div
+              key={`${device}-chart`}
+              className="rounded-2xl border border-slate-200 bg-white p-5"
+            >
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <h2 className="font-semibold text-slate-900">
+                  {config.title} · 7 ngày
+                </h2>
+                <span className="text-xs text-slate-500">Lượt xem / khách</span>
+              </div>
+              <p className="text-xs text-slate-500">
+                Số lượt xem và khách truy cập theo từng ngày.
+              </p>
+
+              <div className="mt-7 flex h-52 items-end gap-2 sm:gap-3">
+                {stats.daily.map((item) => {
+                  const height =
+                    item.views === 0
+                      ? 4
+                      : Math.max(
+                          12,
+                          Math.round((item.views / maxDailyViews) * 150)
+                        );
+
+                  return (
+                    <div
+                      key={item.date.toISOString()}
+                      className="flex min-w-0 flex-1 flex-col items-center justify-end"
+                    >
+                      <div className="mb-2 text-xs font-medium text-slate-600">
+                        {loading ? "—" : item.views}
+                      </div>
+                      <div
+                        className={`w-full max-w-12 rounded-t-lg ${config.barColor}`}
+                        style={{ height: `${height}px` }}
+                      />
+                      <div className="mt-2 text-[10px] text-slate-400 sm:text-xs">
+                        {formatDate(item.date)}
+                      </div>
+                      <div className="mt-1 text-[10px] text-slate-400">
+                        {loading ? "—" : item.visitors} khách
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* Chi tiết trang và khách sạn được truy cập trong hôm nay */}
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 bg-white">
+          <div className="border-b border-slate-200 px-6 py-5">
+            <h2 className="font-semibold text-slate-900">
+              Trang được truy cập hôm nay
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Tối đa 10 trang, sắp xếp theo lượt xem.
+            </p>
+          </div>
+
+          <div className="divide-y divide-slate-100">
+            {statistics.todayPages.length === 0 ? (
+              <div className="px-6 py-8 text-center text-sm text-slate-400">
+                {loading ? "Đang tải dữ liệu..." : "Hôm nay chưa có lượt truy cập."}
+              </div>
+            ) : (
+              statistics.todayPages.map((item) => (
+                <div
+                  key={item.key}
+                  className="flex items-center justify-between gap-4 px-6 py-4"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium text-slate-700">
+                      {formatPage(item.key)}
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">
+                      {item.visitors.toLocaleString("vi-VN")} khách
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-sm font-semibold text-slate-900">
+                      {item.views.toLocaleString("vi-VN")}
+                    </div>
+                    <div className="text-xs text-slate-500">lượt xem</div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white">
+          <div className="border-b border-slate-200 px-6 py-5">
+            <h2 className="font-semibold text-slate-900">
+              Khách sạn được truy cập hôm nay
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Tối đa 10 khách sạn, sắp xếp theo lượt xem.
+            </p>
+          </div>
+
+          <div className="divide-y divide-slate-100">
+            {statistics.todayHotels.length === 0 ? (
+              <div className="px-6 py-8 text-center text-sm text-slate-400">
+                {loading ? "Đang tải dữ liệu..." : "Hôm nay chưa có lượt truy cập khách sạn."}
+              </div>
+            ) : (
+              statistics.todayHotels.map((item) => (
+                <div
+                  key={item.key}
+                  className="flex items-center justify-between gap-4 px-6 py-4"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium text-slate-700">
+                      {formatHotel(item.key)}
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">
+                      {item.visitors.toLocaleString("vi-VN")} khách
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-sm font-semibold text-slate-900">
+                      {item.views.toLocaleString("vi-VN")}
+                    </div>
+                    <div className="text-xs text-slate-500">lượt xem</div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* Các thống kê 30 ngày hiện có được giữ nguyên */}
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border border-slate-200 bg-white">
           <div className="border-b border-slate-200 px-6 py-5">
             <h2 className="font-semibold text-slate-900">
               Trang được xem nhiều
             </h2>
-
             <p className="mt-1 text-xs text-slate-500">
               Trong 30 ngày gần nhất.
             </p>
@@ -317,7 +503,7 @@ export default function VisitorStatisticsPage() {
           <div className="divide-y divide-slate-100">
             {statistics.popularPages.length === 0 ? (
               <div className="px-6 py-8 text-center text-sm text-slate-400">
-                Chưa có dữ liệu.
+                {loading ? "Đang tải dữ liệu..." : "Chưa có dữ liệu."}
               </div>
             ) : (
               statistics.popularPages.map(([path, count]) => (
@@ -328,9 +514,8 @@ export default function VisitorStatisticsPage() {
                   <div className="min-w-0 truncate text-sm text-slate-700">
                     {formatPage(path)}
                   </div>
-
                   <div className="shrink-0 text-sm font-semibold text-slate-900">
-                    {count}
+                    {count.toLocaleString("vi-VN")}
                   </div>
                 </div>
               ))
@@ -343,7 +528,6 @@ export default function VisitorStatisticsPage() {
             <h2 className="font-semibold text-slate-900">
               Khách sạn được xem nhiều
             </h2>
-
             <p className="mt-1 text-xs text-slate-500">
               Trong 30 ngày gần nhất.
             </p>
@@ -352,7 +536,7 @@ export default function VisitorStatisticsPage() {
           <div className="divide-y divide-slate-100">
             {statistics.popularHotels.length === 0 ? (
               <div className="px-6 py-8 text-center text-sm text-slate-400">
-                Chưa có dữ liệu.
+                {loading ? "Đang tải dữ liệu..." : "Chưa có dữ liệu."}
               </div>
             ) : (
               statistics.popularHotels.map(([slug, count]) => (
@@ -363,27 +547,14 @@ export default function VisitorStatisticsPage() {
                   <div className="min-w-0 truncate text-sm text-slate-700">
                     {formatHotel(slug)}
                   </div>
-
                   <div className="shrink-0 text-sm font-semibold text-slate-900">
-                    {count}
+                    {count.toLocaleString("vi-VN")}
                   </div>
                 </div>
               ))
             )}
           </div>
         </section>
-      </div>
-    </div>
-  );
-}
-
-function StatCard({ title, value }: StatCardProps) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5">
-      <div className="text-sm text-slate-500">{title}</div>
-
-      <div className="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
-        {value}
       </div>
     </div>
   );
