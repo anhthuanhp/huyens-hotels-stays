@@ -124,26 +124,6 @@ const HOTEL_SEO: Record<
       "thuận tiện di chuyển đến Bùi Viện, Chợ Bến Thành và các điểm tham quan tại trung tâm TP.HCM",
   },
 
-  "ae-guesthouse": {
-    title:
-      "A&E Guesthouse | Gần Bùi Viện, Phạm Ngũ Lão & Bến Thành",
-    keywords: [
-      "A&E Guesthouse",
-      "A&E Guesthouse TP.HCM",
-      "guesthouse gần Bùi Viện",
-      "guesthouse gần Phạm Ngũ Lão",
-      "guesthouse gần Bến Thành",
-      "guesthouse gần Chợ Bến Thành",
-      "khách sạn gần Bùi Viện",
-      "khách sạn gần Phạm Ngũ Lão",
-      "lưu trú gần Bùi Viện",
-      "lưu trú gần Bến Thành",
-      "lưu trú trung tâm TP.HCM",
-    ],
-    localDescription:
-      "thuận tiện di chuyển đến Bùi Viện, Phạm Ngũ Lão, Chợ Bến Thành và các điểm tham quan tại trung tâm TP.HCM",
-  },
-
   "huyen-house": {
     title:
       "Huyen House | Gần Nguyễn Thị Minh Khai & Tổng Lãnh sự quán Mỹ",
@@ -163,24 +143,6 @@ const HOTEL_SEO: Record<
       "nằm tại khu vực Nguyễn Thị Minh Khai, thuận tiện đến Tổng Lãnh sự quán Mỹ, Chợ Bến Thành và các điểm trung tâm TP.HCM",
   },
 
-  huyenhomestay: {
-    title:
-      "Huyen Homestay | Gần Nguyễn Thị Minh Khai & Tổng Lãnh sự quán Mỹ",
-    keywords: [
-      "Huyen Homestay",
-      "Huyen Homestay TP.HCM",
-      "homestay Nguyễn Thị Minh Khai",
-      "homestay gần Tổng Lãnh sự quán Mỹ",
-      "homestay gần Lãnh sự quán Mỹ",
-      "homestay gần Bến Thành",
-      "homestay trung tâm TP.HCM",
-      "lưu trú Nguyễn Thị Minh Khai",
-      "lưu trú trung tâm TP.HCM",
-      "chỗ ở trung tâm TP.HCM",
-    ],
-    localDescription:
-      "nằm tại khu vực Nguyễn Thị Minh Khai, thuận tiện đến Tổng Lãnh sự quán Mỹ, Chợ Bến Thành và các điểm trung tâm TP.HCM",
-  },
 };
 
 function isActiveStatus(

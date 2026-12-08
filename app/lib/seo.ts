@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { languageAlternates } from "./localized-path";
+import { isLocalizedPath, languageAlternates, localizedHref } from "./localized-path";
 
 export const SITE_NAME = "Huyen's Hotels & Stays";
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://huyenhotels.com").replace(/\/+$/, "");
@@ -43,10 +43,23 @@ export function staticMetadata(path: string): Metadata {
   const index = path !== "/tim-phong" && path !== "/dat-phong";
   return {
     title: { absolute: title }, description,
-    alternates: ["/", "/phong", "/blog"].includes(path) ? languageAlternates(path, SITE_URL) : { canonical: url },
+    alternates: isLocalizedPath(path) && index ? languageAlternates(path, SITE_URL) : { canonical: url },
     robots: { index, follow: true, googleBot: { index, follow: true, "max-image-preview": "large" } },
     openGraph: { type: "website", locale: "vi_VN", siteName: SITE_NAME, title, description, url, images: [DEFAULT_SHARE_IMAGE] },
     twitter: { card: "summary_large_image", title, description, images: [DEFAULT_SHARE_IMAGE] },
+  };
+}
+
+
+export function englishInformationMetadata(path: string, title: string, description: string): Metadata {
+  const url = SITE_URL + localizedHref(path, "en");
+  const fullTitle = `${title} | ${SITE_NAME}`;
+  return {
+    title: { absolute: fullTitle },
+    description,
+    alternates: { ...languageAlternates(path, SITE_URL), canonical: url },
+    openGraph: { type: "website", title: fullTitle, description, url, locale: "en_US", siteName: SITE_NAME, images: [DEFAULT_SHARE_IMAGE] },
+    twitter: { card: "summary_large_image", title: fullTitle, description, images: [DEFAULT_SHARE_IMAGE] },
   };
 }
 
@@ -74,6 +87,13 @@ export function hotelSeo(hotel: HotelSeoData) {
   if (copy) return { title: copy.title + " | Huyen's", description: seoDescription(copy.description) };
   return { title: `${name} tại TP.HCM | Huyen's Hotels & Stays`, description: seoDescription(`${name}${address ? " tại " + address : ""}. Xem loại phòng, tiện nghi, giá thuê và gửi yêu cầu đặt phòng trực tiếp với Huyen's.`) };
 }
+
+
+export const DISTRICT_ONE_GUIDE_SLUG = "kinh-nghiem-chon-khach-san-o-quan-1";
+export const DISTRICT_ONE_GUIDE_EN = {
+  title: "Where to Stay in District 1, Ho Chi Minh City",
+  description: "Compare areas around Bui Vien, Ben Thanh and Nguyen Thi Minh Khai by transport, noise and room options before choosing where to stay in District 1.",
+};
 
 export const BLOG_SEO: Record<string, { title: string; description: string }> = {
   "huyen-homestay-luu-tru-dai-ngay-nguyen-thi-minh-khai": { title: "Chọn phòng nghỉ tại Huyen Homestay, Sài Gòn", description: "Xem các loại phòng tại Huyen Homestay trên đường Nguyễn Thị Minh Khai và chọn chỗ ở theo số khách, vị trí và nhu cầu lưu trú tại Sài Gòn." },

@@ -751,18 +751,6 @@ function hotelLocationScore(
     }
 
     /*
-     * A&E nằm trên Đỗ Quang Đẩu, khu Bùi Viện.
-     * Nếu DB có address Đỗ Quang Đẩu nhưng nearby chưa có
-     * chữ "Bùi Viện", vẫn hiểu đây là cùng cụm khu vực.
-     */
-    if (
-      landmark === "bui vien" &&
-      haystack.includes("do quang dau")
-    ) {
-      score += 85;
-    }
-
-    /*
      * Anh Kim ở Cô Bắc/Cầu Ông Lãnh cũng thuộc vùng trung tâm
      * nhưng xa Bùi Viện hơn Đỗ Quang Đẩu, nên chỉ cộng điểm vừa phải.
      */

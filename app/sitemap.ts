@@ -1,10 +1,10 @@
 import { canonicalRoomSlug } from "./lib/room-seo-slugs";
-import { languageAlternates, localizedHref } from "./lib/localized-path";
+import { languageAlternates, localizedHref, supportPaths, localizedInformationPaths } from "./lib/localized-path";
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 
 // Refresh database-backed URLs hourly instead of keeping the build snapshot.
-export const revalidate = 3600;
+export const revalidate = 60;
 
 const baseUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -70,6 +70,7 @@ function uniqueSitemap(
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticUrls: MetadataRoute.Sitemap = [
+    ...supportPaths.map(path => ({ url: siteUrl + path })),
     { url: `${siteUrl}/khach-san-quan-1-cu`, changeFrequency: "monthly", priority: 0.8 },
     {
       url: siteUrl,
@@ -261,7 +262,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }));
 
   // Build both language sets from the same inventory used for Vietnamese URLs.
-  const paired = new Set(["/", "/phong", "/blog"]);
+  const paired = new Set(["/", "/phong", "/blog", ...supportPaths, ...localizedInformationPaths]);
   const translatedHotelIds = new Set<number>();
   for (const hotel of activeHotels) {
     if (!hotel.slug?.trim() || !hotel.name_en?.trim() || !hotel.description_en?.trim()) continue;
@@ -282,10 +283,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const path = new URL(entry.url).pathname;
     return paired.has(path) ? { ...entry, alternates: { languages: languageAlternates(path, siteUrl).languages } } : entry;
   });
+  const byPath = new Map(vietnamese.map(entry => [new URL(entry.url).pathname, entry]));
   return uniqueSitemap([
     ...vietnamese,
     ...[...paired].map(path => ({
       url: siteUrl + localizedHref(path, "en"),
+      lastModified: byPath.get(path)?.lastModified,
       changeFrequency: "weekly" as const,
       priority: 0.7,
       alternates: {

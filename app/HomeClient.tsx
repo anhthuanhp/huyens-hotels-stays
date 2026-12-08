@@ -189,6 +189,7 @@ export default function HomeClient({
   const language = useLanguage();
   const [bookingDraft, setBookingDraft] = useState<BookingDraft>();
   const [galleryPage, setGalleryPage] = useState(0);
+  const [stayMode, setStayMode] = useState<"short" | "long">("short");
   const [pickedHotelId, setPickedHotelId] =
     useState<number | null>(null);
 
@@ -473,7 +474,7 @@ export default function HomeClient({
                                 fontWeight: 700,
                               }}
                             >
-                              {title}
+                              {isVi ? title : heroFallbackTexts[0].titleEn}
                             </h1>
                           ) : (
                             <p
@@ -521,21 +522,30 @@ export default function HomeClient({
             </div>
 
             <div className="relative z-20 mx-auto flex w-[calc(100%-24px)] max-w-[972px] flex-wrap justify-end gap-3">
-              <span className="inline-flex items-center gap-[7px] rounded-[28px] border border-white bg-[#0b6c38] px-[17px] py-2 text-sm font-semibold text-white">
+              <button
+                type="button"
+                onClick={() => setStayMode("short")}
+                aria-pressed={stayMode === "short"}
+                className={`inline-flex items-center gap-[7px] rounded-[28px] border border-white px-[17px] py-2 text-sm font-semibold text-white transition-colors ${
+                  stayMode === "short"
+                    ? "bg-[#0b6c38]"
+                    : "bg-[rgba(16,31,22,.3)] hover:bg-[#0b6c38]"
+                }`}
+              >
                 <Building2 size={16} aria-hidden="true" />
                 {isVi ? "Lưu trú ngắn hạn" : "Short stay"}
-              </span>
+              </button>
 
               <button
                 type="button"
                 disabled
                 aria-label={isVi ? "Thuê dài hạn" : "Long stay"}
                 aria-describedby="long-stay-status"
-                className="inline-flex cursor-not-allowed items-center gap-[7px] rounded-[28px] border border-white bg-[rgba(16,31,22,.3)] px-[17px] py-2 text-sm font-semibold text-white"
+                className="inline-flex cursor-not-allowed items-center gap-[7px] rounded-[28px] border border-white/60 bg-black/40 px-[17px] py-2 text-sm font-semibold text-white/80"
               >
                 <Building2 size={16} aria-hidden="true" />
                 {isVi ? "Thuê dài hạn" : "Long stay"}
-                <span id="long-stay-status" className="rounded-full bg-white px-2 py-0.5 text-xs text-slate-800">
+                <span id="long-stay-status" className="rounded-full bg-white/15 px-2 py-0.5 text-xs">
                   {isVi ? "Sắp mở" : "Coming soon"}
                 </span>
               </button>
@@ -551,11 +561,14 @@ export default function HomeClient({
           </div>
 
           {/* Thanh tim phong noi tren mep Hero */}
-          <BookingSearch
-            hotels={bookingHotels}
-            onDraftChange={setBookingDraft}
-            floating
-          />
+          <div id="find-a-room" className="scroll-mt-24">
+            <BookingSearch
+              hotels={bookingHotels}
+              onDraftChange={setBookingDraft}
+              stayMode={stayMode}
+              floating
+            />
+          </div>
         </section>
         {/* =====================================================
             GIOI THIEU - BOLT DESIGN
@@ -564,7 +577,7 @@ export default function HomeClient({
           className="bg-white px-4 pb-0 pt-[52px] sm:px-6 max-sm:pt-8 lg:pb-8 lg:pt-[64px]"
           aria-labelledby="about-heading"
         >
-          <div className="mx-auto @container max-w-[1100px] lg:max-w-[1200px]">
+          <div className="mx-auto max-w-[1100px] lg:max-w-[1200px]">
             <div className="grid items-center gap-5 lg:grid-cols-[25fr_30fr_45fr] lg:gap-0">
 
               {/* Cot 1 - tieu de */}
@@ -583,10 +596,7 @@ export default function HomeClient({
                       <span className="block">một trải nghiệm riêng</span>
                     </>
                   ) : (
-                    <>
-                      <span className="block">Every stay,</span>
-                      <span className="block">a personal experience</span>
-                    </>
+                    "Book your Saigon stay directly"
                   )}
                 </h2>
               </div>
@@ -596,20 +606,20 @@ export default function HomeClient({
                 <p className="mb-3 text-[13px] leading-[1.55] text-[#111613]">
                   {isVi
                     ? "Chúng tôi chuyên vận hành khách sạn, căn hộ dịch vụ tại TP. Hồ Chí Minh. Cam kết mang đến không gian sạch sẽ, thoải mái, riêng tư và tiện lợi cho mọi chuyến đi."
-                    : "We operate hotels and serviced apartments in Ho Chi Minh City. Clean, comfortable, private and convenient spaces for every journey."}
+                    : "Choose Anh Kim Hotel on Co Bac or Huyen House on Nguyen Thi Minh Khai for a stay in central Saigon. Enter your dates to check room availability and nightly rates."}
                 </p>
 
                 <Link
-                  href="/kham-pha-huyens"
+                  href={isVi ? "/kham-pha-huyens" : "#find-a-room"}
                   className="flex items-center justify-end gap-2 text-[13px] font-bold text-[#075bd7] hover:underline"
                 >
-                  {isVi ? "Khám phá Huyen's" : "Discover Huyen's"}
+                  {isVi ? "Khám phá Huyen's" : "Check availability"}
                   <span aria-hidden="true" className="text-lg">→</span>
                 </Link>
               </div>
 
               {/* Cot 3 - collage 1 anh lon + 2 anh nho */}
-              <div className="grid h-[280px] min-h-0 grid-cols-[1.6fr_1fr] gap-[11px] pl-[14px] lg:h-[max(280px,calc((45cqw-14px)*280/481))] lg:gap-[max(11px,calc((45cqw-14px)*11/481))] max-lg:h-[220px] max-sm:mt-2 max-sm:h-[180px] max-sm:pl-0">
+              <div className="grid h-[280px] min-h-0 grid-cols-[1.6fr_1fr] gap-[11px] pl-[14px] max-lg:h-[220px] max-sm:mt-2 max-sm:h-[180px] max-sm:pl-0">
 
                 <img
                   src="https://images.pexels.com/photos/3771087/pexels-photo-3771087.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"
@@ -618,7 +628,7 @@ export default function HomeClient({
                   className="h-full min-h-0 w-full rounded-xl object-cover"
                 />
 
-                <div className="grid min-h-0 grid-rows-2 gap-[11px] lg:gap-[max(11px,calc((45cqw-14px)*11/481))]">
+                <div className="grid min-h-0 grid-rows-2 gap-[11px]">
                   <img
                     src="https://images.pexels.com/photos/40624417/pexels-photo-40624417.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"
                     alt={isVi ? "Không gian phòng nghỉ" : "Guest room"}
@@ -648,7 +658,7 @@ export default function HomeClient({
           className="bg-white px-4 pb-[22px] pt-[36px] sm:px-6 lg:pb-8 lg:pt-12"
           aria-labelledby="stays-heading"
         >
-          <div className="mx-auto @container max-w-[1100px] lg:max-w-[1200px]">
+          <div className="mx-auto max-w-[1100px] lg:max-w-[1200px]">
 
             {/* Heading theo Bolt */}
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -663,7 +673,7 @@ export default function HomeClient({
                 >
                   {isVi
                     ? "Khám phá hệ thống Huyen's"
-                    : "Explore Huyen's collection"}
+                    : "Explore our stays in central Saigon"}
                 </h2>
               </div>
 
@@ -969,7 +979,7 @@ export default function HomeClient({
                   href="/#cau-hoi-thuong-gap"
                   className="ml-auto text-[11px] font-semibold text-[#12652f] hover:underline"
                 >
-                  {isVi ? "Xem câu hỏi thường gặp" : "See frequently asked questions"}
+                  {isVi ? "Xem thêm thông tin" : "More information"}
                   <span aria-hidden="true"> →</span>
                 </Link>
               </div>
@@ -1070,7 +1080,7 @@ export default function HomeClient({
                                 >
                                   {reviewExpanded
                                     ? isVi ? "Thu gọn" : "Show less"
-                                    : isVi ? "Đọc toàn bộ đánh giá" : "Read full review"}
+                                    : isVi ? "Xem thêm" : "Read more"}
                                 </button>
                               )}
                             </article>
@@ -1141,7 +1151,7 @@ export default function HomeClient({
           className="bg-white px-4 pb-[42px] pt-[34px] sm:px-6 lg:pb-14 lg:pt-12"
           aria-labelledby="experience-heading"
         >
-          <div className="mx-auto @container max-w-[1100px] lg:max-w-[1200px]">
+          <div className="mx-auto max-w-[1100px] lg:max-w-[1200px]">
             <div className="mb-6 flex items-center justify-center gap-4">
               <span
                 aria-hidden="true"
@@ -1187,17 +1197,17 @@ export default function HomeClient({
                             ? `Đọc bài viết: ${title}`
                             : `Read article: ${title}`
                         }
-                        className="group block min-w-0 rounded-[11px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a6b36]"
+                        className="group block overflow-hidden rounded-[11px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a6b36]"
                       >
-                        <div className="h-[130px] overflow-hidden rounded-[11px] sm:h-[170px] md:h-[200px] lg:h-[max(200px,calc((25cqw-12px)*200/263))]">
+                        <div className="h-[130px] overflow-hidden sm:h-[170px] md:h-[200px]">
                           <img
                             src={post.image || ""}
-                            alt=""
+                            alt={title}
                             loading="lazy"
                             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                         </div>
-                        <p className="mt-2 break-words text-sm font-semibold leading-snug text-[#111613] group-hover:underline">
+                        <p className="mt-2 text-sm font-medium leading-snug text-[#111613]">
                           {title}
                         </p>
                       </Link>

@@ -27,7 +27,7 @@ export type Room = {
   status: "active" | "inactive";
 };
 
-export const rooms: Room[] = [
+export const rooms: Room[] = ([
   // =========================================================
   // ANH KIM HOTEL
   // =========================================================
@@ -375,4 +375,4 @@ export const rooms: Room[] = [
 
     status: "active",
   },
-];
+] as Room[]).filter((room) => room.hotelSlug !== "ae-guesthouse" && room.hotelSlug !== "huyenhomestay");

@@ -8,8 +8,8 @@ import GoogleAnalytics from "./components/GoogleAnalytics";
 import BackToTopButton from "./components/BackToTopButton";
 import LazyWidgets from "./components/LazyWidgets";
 import { Suspense } from "react";
-import SiteHeader from "./components/SiteHeader";
 import DocumentLanguage from "./components/DocumentLanguage";
+import SiteHeader from "./components/SiteHeader";
 import Footer from "./components/Footer";
 import { DEFAULT_SHARE_IMAGE } from "./lib/seo";
 
@@ -96,7 +96,9 @@ export default async function RootLayout({ children }: LayoutProps) {
               url: siteUrl,
               telephone: "+84 902095669",
               description:
-                "Huyen's Hotels & Stays cung cấp khách sạn, guesthouse và homestay lưu trú theo đêm tại Thành phố Hồ Chí Minh.",
+                language === "en"
+                  ? "Huyen's Hotels & Stays offers hotels, guesthouses and homestays in Ho Chi Minh City."
+                  : "Huyen's Hotels & Stays cung cấp khách sạn, guesthouse và homestay lưu trú theo đêm tại Thành phố Hồ Chí Minh.",
             }),
           }}
         />

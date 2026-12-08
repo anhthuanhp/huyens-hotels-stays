@@ -138,4 +138,4 @@ export const stays: Stay[] = [
 
     featured: true,
   },
-];
+].filter((stay) => stay.slug !== "ae-guesthouse" && stay.slug !== "huyenhomestay");
