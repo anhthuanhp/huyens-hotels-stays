@@ -66,9 +66,7 @@ type HotelSeoData = { slug?: string; name_vi: string | null; name_en: string | n
 export function seoHotelName(slug: string, fallback: string): string {
   const names: Record<string, string> = {
     "anh-kim-hotel": "Anh Kim Hotel",
-    "ae-guesthouse": "A&E Guesthouse",
     "huyen-house": "Huyen House",
-    "huyenhomestay": "Huyen Homestay",
   };
   return names[slug] || cleanSeoText(fallback);
 }
@@ -78,9 +76,7 @@ export function hotelSeo(hotel: HotelSeoData) {
   const address = cleanSeoText(hotel.address_vi || hotel.address_en);
   const positioning: Record<string, { title: string; description: string }> = {
     "anh-kim-hotel": { title: "Anh Kim Hotel – Cô Bắc, gần Bùi Viện", description: "Anh Kim Hotel tại Cô Bắc, thuận tiện đến Bùi Viện và chợ Bến Thành. Xem phòng đôi, phòng gia đình, giá theo đêm và đặt phòng trực tiếp." },
-    "ae-guesthouse": { title: "A&E Guesthouse – Gần Bùi Viện", description: "A&E Guesthouse tại Đỗ Quang Đẩu, gần Bùi Viện và Phạm Ngũ Lão. Xem các loại phòng, giá theo đêm và lựa chọn phù hợp cho chuyến du lịch Sài Gòn." },
     "huyen-house": { title: "Huyen House – Gần Lãnh sự quán Mỹ", description: "Huyen House tại Nguyễn Thị Minh Khai, gần Tổng Lãnh sự quán Mỹ. Xem phòng nghỉ theo ngày cho khách du lịch, công tác và các chuyến đi ngắn." },
-    "huyenhomestay": { title: "Huyen Homestay – Minh Khai, TP.HCM", description: "Huyen Homestay tại Nguyễn Thị Minh Khai, trung tâm TP.HCM. Khám phá các loại phòng, xem giá theo đêm và đặt phòng trực tiếp cho chuyến đi của bạn." },
   };
   const copy = hotel.slug ? positioning[hotel.slug] : undefined;
   if (copy) return { title: copy.title + " | Huyen's", description: seoDescription(copy.description) };
@@ -94,7 +90,6 @@ export const DISTRICT_ONE_GUIDE_EN = {
 };
 
 export const BLOG_SEO: Record<string, { title: string; description: string }> = {
-  "huyen-homestay-luu-tru-dai-ngay-nguyen-thi-minh-khai": { title: "Chọn phòng nghỉ tại Huyen Homestay, Sài Gòn", description: "Xem các loại phòng tại Huyen Homestay trên đường Nguyễn Thị Minh Khai và chọn chỗ ở theo số khách, vị trí và nhu cầu lưu trú tại Sài Gòn." },
   "kinh-nghiem-chon-khach-san-o-quan-1": { title: "Cách chọn khách sạn Quận 1 TP.HCM", description: "Kinh nghiệm chọn khách sạn ở khu vực Quận 1 TP.HCM cho người lần đầu đến Sài Gòn: cân nhắc vị trí, loại phòng và điều kiện đặt phòng trước chuyến đi." },
   "khach-san-gan-cho-ben-thanh": { title: "Cách chọn khách sạn gần chợ Bến Thành", description: "Tìm hiểu cách chọn khách sạn gần chợ Bến Thành khi du lịch TP.HCM. Cân nhắc vị trí, nhu cầu lưu trú và thông tin phòng để chọn nơi nghỉ phù hợp." },
   "kinh-nghiem-khi-luu-tru-tai-sai-gon": { title: "Kinh nghiệm lưu trú tại Sài Gòn", description: "Tham khảo kinh nghiệm lưu trú tại Sài Gòn để chuẩn bị chuyến đi TP.HCM. Tìm hiểu việc chọn nơi nghỉ và những thông tin cần kiểm tra trước khi đặt phòng." },
