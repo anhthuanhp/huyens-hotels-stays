@@ -803,7 +803,7 @@ export default function KhachSanPage() {
       setHotels(function (previous) {
         return previous.map(function (item) {
           return item.id === hotel.id
-            ? { ...item, status: "inactive" }
+            ? { ...item, status: "inactive" as const }
             : item;
         });
       });
