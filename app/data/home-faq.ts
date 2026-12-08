@@ -230,8 +230,8 @@ export const HOME_FAQ_GROUPS: HomeFaqGroup[] = [
       {
         questionVi: "Từ khách sạn đến Bùi Viện mất bao lâu?",
         questionEn: "How long does it take to get from a hotel to Bui Vien Street?",
-        answerVi: "Để khám phá khu Bùi Viện, bạn có thể xem A&E Guesthouse tại 26/3 Đỗ Quang Đẩu hoặc Anh Kim Hotel tại 310 Cô Bắc. Kiểm tra tuyến đường từ đúng địa chỉ; thời gian phụ thuộc phương tiện và giao thông.",
-        answerEn: "For the Bui Vien area, compare A&E Guesthouse at 26/3 Do Quang Dau and Anh Kim Hotel at 310 Co Bac. Check the route from the exact address; travel time depends on transport and traffic.",
+        answerVi: "Anh Kim Hotel tại 310 Cô Bắc là cơ sở của Huyen Group gần khu trung tâm. Nếu muốn đến Bùi Viện, hãy kiểm tra tuyến đường từ địa chỉ khách sạn; thời gian phụ thuộc phương tiện và giao thông.",
+        answerEn: "Anh Kim Hotel at 310 Co Bac is a Huyen Group property near central Saigon. For Bui Vien, check the route from the hotel address; travel time depends on transport and traffic.",
       },
       {
         questionVi: "Từ khách sạn đến chợ Bến Thành mất bao lâu?",
