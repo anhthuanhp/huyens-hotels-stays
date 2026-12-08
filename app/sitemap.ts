@@ -4,7 +4,7 @@ import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 
 // Refresh database-backed URLs hourly instead of keeping the build snapshot.
-export const revalidate = 3600;
+export const revalidate = 60;
 
 const baseUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
