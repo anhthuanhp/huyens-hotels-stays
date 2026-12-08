@@ -37,9 +37,7 @@ export const offers: Offer[] = [
     image: "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/hotels/anh-kim-hotel/anh-kim-hotel-khach-san-anh-dai-dien-01-m97.webp",
     hotelSlugs: [
       "anh-kim-hotel",
-      "ae-guesthouse",
       "huyen-house",
-      "huyenhomestay",
     ],
     status: "active",
   },
@@ -67,7 +65,6 @@ export const offers: Offer[] = [
     image: "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/hotels/huyen-house/huyen-house-khach-san-anh-dai-dien-01-m96.webp",
     hotelSlugs: [
       "huyen-house",
-      "huyenhomestay",
     ],
     status: "active",
   },
@@ -92,9 +89,8 @@ export const offers: Offer[] = [
       "Limited promotional inventory.",
       "Final rates are confirmed at the time of booking.",
     ],
-    image: "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/hotels/ae-guesthouse/ae-guesthouse-khach-san-anh-dai-dien-01-m147.webp",
+    image: "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/hotels/anh-kim-hotel/anh-kim-hotel-khach-san-anh-dai-dien-01-m97.webp",
     hotelSlugs: [
-      "ae-guesthouse",
       "anh-kim-hotel",
     ],
     status: "active",
