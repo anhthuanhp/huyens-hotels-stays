@@ -1,0 +1,97 @@
+{
+  "checkedAt": "2026-11-12T03:49:41.787Z",
+  "roomCount": 14,
+  "warningCount": 15,
+  "warnings": [
+    {
+      "hotel_id": 1,
+      "room_id": 1,
+      "room_slug": "standard-double",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 1,
+      "room_id": 2,
+      "room_slug": "deluxe-double",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 1,
+      "room_id": 9,
+      "room_slug": "family-room",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 1,
+      "room_id": 10,
+      "room_slug": "deluxe double",
+      "issue": "missing VI/EN bed description"
+    },
+    {
+      "hotel_id": 1,
+      "room_id": 10,
+      "room_slug": "deluxe double",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 2,
+      "room_id": 3,
+      "room_slug": "standard-room",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 2,
+      "room_id": 4,
+      "room_slug": "family-room",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 2,
+      "room_id": 11,
+      "room_slug": "double-balcony",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 2,
+      "room_id": 12,
+      "room_slug": "deluxe-windown",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 2,
+      "room_id": 13,
+      "room_slug": "eco-double",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 3,
+      "room_id": 5,
+      "room_slug": "cozy-room",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 3,
+      "room_id": 6,
+      "room_slug": "family-house",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 4,
+      "room_id": 7,
+      "room_slug": "private-room",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 4,
+      "room_id": 8,
+      "room_slug": "family-homestay",
+      "issue": "no room amenities"
+    },
+    {
+      "hotel_id": 4,
+      "room_id": 14,
+      "room_slug": "huyen-double",
+      "issue": "no room amenities"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+﻿diff --git a/app/admin/(dashboard)/khach-san/page.tsx b/app/admin/(dashboard)/khach-san/page.tsx
+index bec307f..287df90 100644
+--- a/app/admin/(dashboard)/khach-san/page.tsx
++++ b/app/admin/(dashboard)/khach-san/page.tsx
+@@ -772,47 +772,83 @@ export default function KhachSanPage() {
+     }
+   }
+ 
+-  async function handleDelete(hotel: Hotel) {
++  
++async function handleDelete(hotel: Hotel) {
++  setMessage("");
++  setError("");
++
++  try {
++    // Kiß╗âm tra sß╗æ ph├▓ng hiß╗çn ─æang thuß╗Öc kh├ích sß║ín
++    const { count, error: countError } = await supabase
++      .from("rooms")
++      .select("id", { count: "exact", head: true })
++      .eq("hotel_id", hotel.id);
++
++    if (countError) {
++      throw countError;
++    }
++
++    // Kh├┤ng cho x├│a nß║┐u kh├ích sß║ín vß║½n c├▓n ph├▓ng
++    if ((count ?? 0) > 0) {
++      setError(
++        'Kh├┤ng thß╗â x├│a kh├ích sß║ín "' +
++          hotel.name_vi +
++          '". Hiß╗çn c├▓n ' +
++          count +
++          " ph├▓ng. H├úy x├│a hß║┐t ph├▓ng tr╞░ß╗¢c."
++      );
++      return;
++    }
++
++    // Chß╗ë x├íc nhß║¡n x├│a khi sß╗æ ph├▓ng bß║▒ng 0
+     const confirmed = window.confirm(
+-      'Bß║ín c├│ chß║»c muß╗æn x├│a kh├ích sß║ín "' +
++      'Kh├ích sß║ín "' +
+         hotel.name_vi +
+-        '" kh├┤ng?'
++        '" hiß╗çn kh├┤ng c├▓n ph├▓ng. Bß║ín c├│ chß║»c chß║»n muß╗æn x├│a kh├┤ng?'
+     );
+ 
+     if (!confirmed) {
+       return;
+     }
+ 
+-    setMessage("");
+-    setError("");
++    // Thß╗▒c hiß╗çn x├│a kh├ích sß║ín
++    const { data, error: deleteError } = await supabase
++      .from("hotels")
++      .delete()
++      .eq("id", hotel.id)
++      .select("id");
+ 
+-    try {
+-      const { error: deleteError } = await supabase
+-        .from("hotels")
+-        .delete()
+-        .eq("id", hotel.id);
++    if (deleteError) {
++      throw deleteError;
++    }
+ 
+-      if (deleteError) {
+-        throw deleteError;
+-      }
++    // Kiß╗âm tra c├│ thß╗▒c sß╗▒ x├│a ─æ╞░ß╗úc bß║ún ghi hay kh├┤ng
++    if (!data || data.length === 0) {
++      throw new Error(
++        "Kh├┤ng x├│a ─æ╞░ß╗úc kh├ích sß║ín. C├│ thß╗â t├ái khoß║ún ch╞░a c├│ quyß╗ün DELETE hoß║╖c dß╗» liß╗çu ─æ├ú thay ─æß╗òi."
++      );
++    }
+ 
+-      setHotels(function (previous) {
+-        return previous.filter(function (item) {
+-          return item.id !== hotel.id;
+-        });
++    setHotels(function (previous) {
++      return previous.filter(function (item) {
++        return item.id !== hotel.id;
+       });
++    });
+ 
+-      setMessage("─É├ú x├│a kh├ích sß║ín " + hotel.name_vi + ".");
+-    } catch (err: unknown) {
+-      console.error("Delete hotel error:", err);
+-
+-      setError(
+-        typeof err === "object" && err !== null && "message" in err && typeof err.message === "string"
+-          ? err.message
+-          : "Kh├┤ng thß╗â x├│a kh├ích sß║ín."
+-      );
+-    }
++    setMessage("─É├ú x├│a kh├ích sß║ín " + hotel.name_vi + ".");
++  } catch (err: unknown) {
++    console.error("Delete hotel error:", err);
++
++    setError(
++      typeof err === "object" &&
++        err !== null &&
++        "message" in err &&
++        typeof err.message === "string"
++        ? err.message
++        : "Kh├┤ng thß╗â x├│a kh├ích sß║ín."
++    );
+   }
++}
+ 
+   function openCreateOtaPlatformModal() {
+     setEditingOtaPlatformId(null);

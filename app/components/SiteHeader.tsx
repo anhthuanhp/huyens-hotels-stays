@@ -21,7 +21,7 @@ function getBackLink(pathname: string, language: Language): BackLink {
   if (segments[0] === "khach-san" && segments[1]) {
     return {
       href: "/#hotels",
-      label: language === "vi" ? "Quay về trang chủ" : "Back to home",
+      label: language === "vi" ? "Về danh sách cơ sở" : "Back to properties",
     };
   }
 
@@ -125,8 +125,7 @@ export default function SiteHeader() {
             className="inline-flex min-h-12 items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-900 sm:gap-2 sm:text-sm"
           >
             <span aria-hidden="true">←</span>
-            <span className="sm:hidden">{language === "vi" ? "Quay lại" : "Back"}</span>
-            <span className="hidden sm:inline">{back.label}</span>
+            <span>{back.label}</span>
           </Link>
 
           <nav
@@ -136,6 +135,7 @@ export default function SiteHeader() {
             <button
               type="button"
               onClick={() => changeLanguage("vi")}
+              aria-label="Tiếng Việt"
               aria-pressed={language === "vi"}
               className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 transition sm:gap-2 ${
                 language === "vi"
@@ -157,6 +157,7 @@ export default function SiteHeader() {
             <button
               type="button"
               onClick={() => changeLanguage("en")}
+              aria-label="English"
               aria-pressed={language === "en"}
               className={`inline-flex min-h-12 items-center gap-1.5 transition sm:gap-2 ${
                 language === "en"

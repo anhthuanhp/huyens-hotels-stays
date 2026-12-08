@@ -772,47 +772,83 @@ export default function KhachSanPage() {
     }
   }
 
-  async function handleDelete(hotel: Hotel) {
+  
+async function handleDelete(hotel: Hotel) {
+  setMessage("");
+  setError("");
+
+  try {
+    // Kiểm tra số phòng hiện đang thuộc khách sạn
+    const { count, error: countError } = await supabase
+      .from("rooms")
+      .select("id", { count: "exact", head: true })
+      .eq("hotel_id", hotel.id);
+
+    if (countError) {
+      throw countError;
+    }
+
+    // Không cho xóa nếu khách sạn vẫn còn phòng
+    if ((count ?? 0) > 0) {
+      setError(
+        'Không thể xóa khách sạn "' +
+          hotel.name_vi +
+          '". Hiện còn ' +
+          count +
+          " phòng. Hãy xóa hết phòng trước."
+      );
+      return;
+    }
+
+    // Chỉ xác nhận xóa khi số phòng bằng 0
     const confirmed = window.confirm(
-      'Bạn có chắc muốn xóa khách sạn "' +
+      'Khách sạn "' +
         hotel.name_vi +
-        '" không?'
+        '" hiện không còn phòng. Bạn có chắc chắn muốn xóa không?'
     );
 
     if (!confirmed) {
       return;
     }
 
-    setMessage("");
-    setError("");
+    // Thực hiện xóa khách sạn
+    const { data, error: deleteError } = await supabase
+      .from("hotels")
+      .delete()
+      .eq("id", hotel.id)
+      .select("id");
 
-    try {
-      const { error: deleteError } = await supabase
-        .from("hotels")
-        .delete()
-        .eq("id", hotel.id);
+    if (deleteError) {
+      throw deleteError;
+    }
 
-      if (deleteError) {
-        throw deleteError;
-      }
-
-      setHotels(function (previous) {
-        return previous.filter(function (item) {
-          return item.id !== hotel.id;
-        });
-      });
-
-      setMessage("Đã xóa khách sạn " + hotel.name_vi + ".");
-    } catch (err: unknown) {
-      console.error("Delete hotel error:", err);
-
-      setError(
-        typeof err === "object" && err !== null && "message" in err && typeof err.message === "string"
-          ? err.message
-          : "Không thể xóa khách sạn."
+    // Kiểm tra có thực sự xóa được bản ghi hay không
+    if (!data || data.length === 0) {
+      throw new Error(
+        "Không xóa được khách sạn. Có thể tài khoản chưa có quyền DELETE hoặc dữ liệu đã thay đổi."
       );
     }
+
+    setHotels(function (previous) {
+      return previous.filter(function (item) {
+        return item.id !== hotel.id;
+      });
+    });
+
+    setMessage("Đã xóa khách sạn " + hotel.name_vi + ".");
+  } catch (err: unknown) {
+    console.error("Delete hotel error:", err);
+
+    setError(
+      typeof err === "object" &&
+        err !== null &&
+        "message" in err &&
+        typeof err.message === "string"
+        ? err.message
+        : "Không thể xóa khách sạn."
+    );
   }
+}
 
   function openCreateOtaPlatformModal() {
     setEditingOtaPlatformId(null);

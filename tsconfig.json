@@ -36,7 +36,9 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     ".next-seo-locales/types/**/*.ts",
-    ".next-seo-locales/dev/types/**/*.ts"
+    ".next-seo-locales/dev/types/**/*.ts",
+    ".next-featured-test/types/**/*.ts",
+    ".next-featured-test/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

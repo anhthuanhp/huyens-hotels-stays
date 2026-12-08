@@ -47,6 +47,8 @@ export default function BlogDetailClient({
     ? post.title_vi
     : post.title_en;
 
+  const normalizedTitle = (title || "").normalize("NFC");
+
   const category = isVi
     ? post.category_vi || "Du lịch"
     : post.category_en || "Travel";
@@ -73,7 +75,7 @@ export default function BlogDetailClient({
   );
 
   return (
-    <main className="min-h-screen bg-white text-slate-900">
+    <main className="blog-article min-h-screen bg-white text-slate-900">
       {/* ARTICLE HEADER */}
       <section className="bg-white px-6 pb-10 pt-10">
         <div className="mx-auto max-w-[1000px]">
@@ -93,7 +95,7 @@ export default function BlogDetailClient({
           </div>
 
           <h1 className="max-w-4xl text-3xl font-semibold leading-tight text-slate-900 md:text-5xl">
-            {title}
+            {normalizedTitle}
           </h1>
 
           {excerpt && (

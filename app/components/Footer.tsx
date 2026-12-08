@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -191,13 +192,18 @@ export default function Footer() {
                 WhatsApp
               </a>
 
-              <p className="flex items-center gap-2">
+              <a
+                href="https://zalo.me/0902095669"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 hover:text-white hover:underline"
+              >
                 <MessageSquare
                   size={14}
                   aria-hidden="true"
                 />
                 Zalo: +84 902 095 669
-              </p>
+              </a>
 
               <div className="flex items-start gap-2">
                 <Mail

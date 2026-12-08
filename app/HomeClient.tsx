@@ -11,8 +11,9 @@ import {
   ChevronRight,
   MapPin,
 } from "lucide-react";
-import BookingSearch from "./components/BookingSearch";
+import BookingSearch, { type BookingDraft } from "./components/BookingSearch";
 import Header from "./components/Header";
+import HomeRoomCollection, { homeCardFrame, homeCardGrid, homeCardImage, type HomeRoomData } from "./components/HomeRoomCollection";
 
 import { HOME_FAQ_GROUPS } from "./data/home-faq";
 
@@ -70,6 +71,7 @@ type LatestPost = {
   image: string | null;
 };
 type HomeClientProps = {
+  roomCollection: HomeRoomData;
   latestPosts?: LatestPost[];
   heroSlides: HeroSlide[];
   hotels: Hotel[];
@@ -118,7 +120,7 @@ const heroFallbackTexts = [
 ];
 
 function buildHeroCss(count: number) {
-  if (count <= 1) {
+  if (count === 0) {
     return "";
   }
 
@@ -129,6 +131,13 @@ function buildHeroCss(count: number) {
     `${Math.max(0, Math.min(100, value)).toFixed(2)}%`;
 
   return `
+    @keyframes huyenHeroImageZoom {
+      0% { transform: scale(1); }
+      ${pct(visible / 2)} { transform: scale(1.08); }
+      ${pct(visible)} { transform: scale(1); }
+      100% { transform: scale(1); }
+    }
+
     @keyframes huyenHeroFade {
       0% {
         opacity: 0;
@@ -152,7 +161,8 @@ function buildHeroCss(count: number) {
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .huyen-hero-slide {
+      .huyen-hero-slide,
+      .huyen-hero-image {
         animation: none !important;
       }
 
@@ -164,6 +174,7 @@ function buildHeroCss(count: number) {
 }
 
 export default function HomeClient({
+  roomCollection,
   heroSlides,
   hotels,
   hotelCovers,
@@ -176,8 +187,8 @@ export default function HomeClient({
    * có cùng HTML, tránh hydration mismatch.
    */
   const language = useLanguage();
+  const [bookingDraft, setBookingDraft] = useState<BookingDraft>();
   const [galleryPage, setGalleryPage] = useState(0);
-  const [stayMode, setStayMode] = useState<"short" | "long">("short");
   const [pickedHotelId, setPickedHotelId] =
     useState<number | null>(null);
 
@@ -185,13 +196,6 @@ export default function HomeClient({
   const [reviewExpanded, setReviewExpanded] = useState(false);
 
   const isVi = language === "vi";
-
-  /*
-   * Đồng bộ ngôn ngữ với Header và <html lang>.
-   */
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
 
   const t = useCallback(
     <T,>(
@@ -349,7 +353,7 @@ export default function HomeClient({
           className="relative"
           aria-labelledby="hero-heading"
         >
-          <div className="relative h-[455px] overflow-hidden bg-[#222611] text-white max-sm:h-[445px]">
+          <div className="relative flex min-h-[455px] flex-col overflow-hidden bg-[#222611] pb-[45px] text-white max-sm:min-h-[445px]">
 
             {/* Slideshow Supabase */}
             <div className="absolute inset-0">
@@ -392,7 +396,10 @@ export default function HomeClient({
                         loading={isFirst ? "eager" : "lazy"}
                         quality={75}
                         sizes="100vw"
-                        className="object-cover"
+                        className="huyen-hero-image object-cover"
+                        style={{
+                          animation: `huyenHeroImageZoom ${SLIDE_DURATION}s ease-in-out ${animationDelay} ${slideCount > 1 ? "infinite" : "1"}`,
+                        }}
                       />
                     )}
                   </div>
@@ -413,10 +420,10 @@ export default function HomeClient({
             <Header />
 
             {/* Noi dung ben trai theo Bolt */}
-            <div className="relative z-20 mx-auto w-[calc(100%-48px)] max-w-[1100px] pt-[115px] pb-[25px] text-white max-sm:w-[calc(100%-32px)] max-sm:pt-[150px]">
+            <div className="relative z-20 mx-auto w-[calc(100%-48px)] max-w-[1100px] flex-1 pt-[115px] pb-5 text-white max-sm:w-[calc(100%-32px)] max-sm:pt-[150px]">
               <div className="max-w-[560px]">
 
-                <div className="grid h-[230px] w-full max-w-[560px] overflow-hidden">
+                <div className="grid w-full max-w-[560px]">
                   {heroSlides.length > 0 ? (
                     heroSlides.map((slide, index) => {
                       const fallback =
@@ -510,36 +517,28 @@ export default function HomeClient({
                   )}
                 </div>
 
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setStayMode("short")}
-                    aria-pressed={stayMode === "short"}
-                    className={`inline-flex items-center gap-[7px] rounded-[28px] border border-white px-[17px] py-2 text-sm font-semibold text-white transition-colors ${
-                      stayMode === "short"
-                        ? "bg-[#0b6c38]"
-                        : "bg-[rgba(16,31,22,.3)] hover:bg-[#0b6c38]"
-                    }`}
-                  >
-                    <Building2 size={16} aria-hidden="true" />
-                    {isVi ? "Lưu trú ngắn hạn" : "Short stay"}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setStayMode("long")}
-                    aria-pressed={stayMode === "long"}
-                    className={`inline-flex items-center gap-[7px] rounded-[28px] border border-white px-[17px] py-2 text-sm font-semibold text-white transition-colors ${
-                      stayMode === "long"
-                        ? "bg-[#0b6c38]"
-                        : "bg-[rgba(16,31,22,.3)] hover:bg-[#0b6c38]"
-                    }`}
-                  >
-                    <Building2 size={16} aria-hidden="true" />
-                    {isVi ? "Thuê dài hạn" : "Long stay"}
-                  </button>
-                </div>
               </div>
+            </div>
+
+            <div className="relative z-20 mx-auto flex w-[calc(100%-24px)] max-w-[972px] flex-wrap justify-end gap-3">
+              <span className="inline-flex items-center gap-[7px] rounded-[28px] border border-white bg-[#0b6c38] px-[17px] py-2 text-sm font-semibold text-white">
+                <Building2 size={16} aria-hidden="true" />
+                {isVi ? "Lưu trú ngắn hạn" : "Short stay"}
+              </span>
+
+              <button
+                type="button"
+                disabled
+                aria-label={isVi ? "Thuê dài hạn" : "Long stay"}
+                aria-describedby="long-stay-status"
+                className="inline-flex cursor-not-allowed items-center gap-[7px] rounded-[28px] border border-white bg-[rgba(16,31,22,.3)] px-[17px] py-2 text-sm font-semibold text-white"
+              >
+                <Building2 size={16} aria-hidden="true" />
+                {isVi ? "Thuê dài hạn" : "Long stay"}
+                <span id="long-stay-status" className="rounded-full bg-white px-2 py-0.5 text-xs text-slate-800">
+                  {isVi ? "Sắp mở" : "Coming soon"}
+                </span>
+              </button>
             </div>
 
             {heroCss && (
@@ -554,7 +553,7 @@ export default function HomeClient({
           {/* Thanh tim phong noi tren mep Hero */}
           <BookingSearch
             hotels={bookingHotels}
-            stayMode={stayMode}
+            onDraftChange={setBookingDraft}
             floating
           />
         </section>
@@ -565,7 +564,7 @@ export default function HomeClient({
           className="bg-white px-4 pb-0 pt-[52px] sm:px-6 max-sm:pt-8 lg:pb-8 lg:pt-[64px]"
           aria-labelledby="about-heading"
         >
-          <div className="mx-auto max-w-[1100px] lg:max-w-[1200px]">
+          <div className="mx-auto @container max-w-[1100px] lg:max-w-[1200px]">
             <div className="grid items-center gap-5 lg:grid-cols-[25fr_30fr_45fr] lg:gap-0">
 
               {/* Cot 1 - tieu de */}
@@ -610,7 +609,7 @@ export default function HomeClient({
               </div>
 
               {/* Cot 3 - collage 1 anh lon + 2 anh nho */}
-              <div className="grid h-[280px] min-h-0 grid-cols-[1.6fr_1fr] gap-[11px] pl-[14px] max-lg:h-[220px] max-sm:mt-2 max-sm:h-[180px] max-sm:pl-0">
+              <div className="grid h-[280px] min-h-0 grid-cols-[1.6fr_1fr] gap-[11px] pl-[14px] lg:h-[max(280px,calc((45cqw-14px)*280/481))] lg:gap-[max(11px,calc((45cqw-14px)*11/481))] max-lg:h-[220px] max-sm:mt-2 max-sm:h-[180px] max-sm:pl-0">
 
                 <img
                   src="https://images.pexels.com/photos/3771087/pexels-photo-3771087.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"
@@ -619,7 +618,7 @@ export default function HomeClient({
                   className="h-full min-h-0 w-full rounded-xl object-cover"
                 />
 
-                <div className="grid min-h-0 grid-rows-2 gap-[11px]">
+                <div className="grid min-h-0 grid-rows-2 gap-[11px] lg:gap-[max(11px,calc((45cqw-14px)*11/481))]">
                   <img
                     src="https://images.pexels.com/photos/40624417/pexels-photo-40624417.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"
                     alt={isVi ? "Không gian phòng nghỉ" : "Guest room"}
@@ -639,6 +638,8 @@ export default function HomeClient({
             </div>
           </div>
         </section>
+        <HomeRoomCollection rooms={roomCollection.rooms} roomCovers={roomCollection.roomCovers} lang={language} bookingDraft={bookingDraft} />
+
         {/* =====================================================
             DANH SÁCH LƯU TRÚ - BOLT FEATURED CARDS
         ====================================================== */}
@@ -647,7 +648,7 @@ export default function HomeClient({
           className="bg-white px-4 pb-[22px] pt-[36px] sm:px-6 lg:pb-8 lg:pt-12"
           aria-labelledby="stays-heading"
         >
-          <div className="mx-auto max-w-[1100px] lg:max-w-[1200px]">
+          <div className="mx-auto @container max-w-[1100px] lg:max-w-[1200px]">
 
             {/* Heading theo Bolt */}
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -683,7 +684,7 @@ export default function HomeClient({
                   : "No active properties available."}
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-[22px] sm:grid-cols-2 lg:grid-cols-4 max-lg:gap-3">
+              <div className={homeCardGrid}>
                 {hotels.map((hotel) => {
                   const image = hotelCovers[hotel.id];
 
@@ -713,7 +714,7 @@ export default function HomeClient({
                   return (
                     <article
                       key={hotel.id}
-                      className="group relative overflow-hidden rounded-[13px] border border-[#e1e4e1] bg-white shadow-[0_2px_5px_rgba(0,0,0,.06)] transition-all hover:-translate-y-1 hover:shadow-[0_10px_22px_rgba(0,0,0,.1)]"
+                      className={homeCardFrame}
                     >
                       <Link
                         href={href}
@@ -724,7 +725,7 @@ export default function HomeClient({
                         }
                         className="block"
                       >
-                        <div className="relative h-[140px] overflow-hidden bg-neutral-100 max-sm:h-[170px] lg:h-[210px]">
+                        <div data-home-card-image className={homeCardImage}>
                           {image ? (
                             <Image
                               src={image}
@@ -968,7 +969,7 @@ export default function HomeClient({
                   href="/#cau-hoi-thuong-gap"
                   className="ml-auto text-[11px] font-semibold text-[#12652f] hover:underline"
                 >
-                  {isVi ? "Xem thêm thông tin" : "More information"}
+                  {isVi ? "Xem câu hỏi thường gặp" : "See frequently asked questions"}
                   <span aria-hidden="true"> →</span>
                 </Link>
               </div>
@@ -1069,7 +1070,7 @@ export default function HomeClient({
                                 >
                                   {reviewExpanded
                                     ? isVi ? "Thu gọn" : "Show less"
-                                    : isVi ? "Xem thêm" : "Read more"}
+                                    : isVi ? "Đọc toàn bộ đánh giá" : "Read full review"}
                                 </button>
                               )}
                             </article>
@@ -1140,7 +1141,7 @@ export default function HomeClient({
           className="bg-white px-4 pb-[42px] pt-[34px] sm:px-6 lg:pb-14 lg:pt-12"
           aria-labelledby="experience-heading"
         >
-          <div className="mx-auto max-w-[1100px] lg:max-w-[1200px]">
+          <div className="mx-auto @container max-w-[1100px] lg:max-w-[1200px]">
             <div className="mb-6 flex items-center justify-center gap-4">
               <span
                 aria-hidden="true"
@@ -1186,17 +1187,17 @@ export default function HomeClient({
                             ? `Đọc bài viết: ${title}`
                             : `Read article: ${title}`
                         }
-                        className="group block overflow-hidden rounded-[11px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a6b36]"
+                        className="group block min-w-0 rounded-[11px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a6b36]"
                       >
-                        <div className="h-[130px] overflow-hidden sm:h-[170px] md:h-[200px]">
+                        <div className="h-[130px] overflow-hidden rounded-[11px] sm:h-[170px] md:h-[200px] lg:h-[max(200px,calc((25cqw-12px)*200/263))]">
                           <img
                             src={post.image || ""}
-                            alt={title}
+                            alt=""
                             loading="lazy"
                             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                         </div>
-                        <p className="mt-2 text-sm font-medium leading-snug text-[#111613]">
+                        <p className="mt-2 break-words text-sm font-semibold leading-snug text-[#111613] group-hover:underline">
                           {title}
                         </p>
                       </Link>

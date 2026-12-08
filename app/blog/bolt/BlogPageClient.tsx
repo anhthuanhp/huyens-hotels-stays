@@ -35,7 +35,7 @@ export default function BlogPageClient({ posts, language = "vi" }: BlogPageClien
   const hasPosts = posts.length > 0;
 
   return (
-    <div className="min-h-screen bg-cream font-sans text-ink antialiased">
+    <div className="blog-journal min-h-screen bg-cream font-sans text-ink antialiased">
       <BlogHero language={language} />
 
       {!hasPosts ? (

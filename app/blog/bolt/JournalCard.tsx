@@ -68,6 +68,7 @@ export default function JournalCard({ post, language }: JournalCardProps) {
           </div>
           <a
             href={href}
+            aria-label={`${t.readArticle}: ${title}`}
             className="inline-flex items-center gap-2 text-sm font-semibold text-pine transition-colors duration-300 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded-sm"
           >
             {t.readArticle}

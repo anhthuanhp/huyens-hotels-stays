@@ -67,7 +67,7 @@ export default function HotelHero({ images, hotelName: rawHotelName, locale, pla
           <span className="text-brand font-medium">{hotelName}</span>
         </nav>
 
-        <h1 className="text-4xl leading-[1.2] tracking-normal text-brand sm:text-5xl lg:text-6xl" style={{ fontFamily: 'Cambria, "Times New Roman", serif' }}>
+        <h1 className="font-serif text-4xl leading-[1.2] tracking-normal text-brand sm:text-5xl lg:text-6xl">
           {hotelName}
         </h1>
 

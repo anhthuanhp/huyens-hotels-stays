@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useCallback, useEffect, useMemo, useState  } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../../lib/supabase";
 import GoHostSources, { countGoHostSources } from "./GoHostSources";
 
@@ -29,6 +30,7 @@ type Room = {
   amenities_vi: string[];
   amenities_en: string[];
   status: "active" | "inactive";
+  is_featured?: boolean;
 };
 
 type RoomForm = {
@@ -48,6 +50,7 @@ type RoomForm = {
   amenities_vi: string;
   amenities_en: string;
   status: "active" | "inactive";
+  is_featured: boolean;
 };
 
 const emptyForm: RoomForm = {
@@ -67,27 +70,28 @@ const emptyForm: RoomForm = {
   amenities_vi: "",
   amenities_en: "",
   status: "active",
+  is_featured: false,
 };
 
 async function fetchData() {
   return await Promise.all([
-      supabase
-        .from("hotels")
-        .select("id, slug, name_vi, name_en")
-        .order("name_vi", {
-          ascending: true,
-        }),
+    supabase
+      .from("hotels")
+      .select("id, slug, name_vi, name_en")
+      .order("name_vi", {
+        ascending: true,
+      }),
 
-      supabase
-        .from("rooms")
-        .select("*")
-        .order("hotel_id", {
-          ascending: true,
-        })
-        .order("name_vi", {
-          ascending: true,
-        }),
-    ]);
+    supabase
+      .from("rooms")
+      .select("*")
+      .order("hotel_id", {
+        ascending: true,
+      })
+      .order("name_vi", {
+        ascending: true,
+      }),
+  ]);
 }
 
 export default function AdminRoomsPage() {
@@ -105,31 +109,53 @@ export default function AdminRoomsPage() {
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
 
   const [form, setForm] = useState<RoomForm>(emptyForm);
+  const [canFeature, setCanFeature] = useState(false);
 
-  const applyData = useCallback((result: Awaited<ReturnType<typeof fetchData>>) => {
+  const featuredRoom = rooms.find(
+    (room) =>
+      String(room.hotel_id) === form.hotel_id &&
+      room.is_featured
+  );
 
-    const [hotelsResult, roomsResult] = result;
+  const replacingFeaturedRoom =
+    featuredRoom && featuredRoom.id !== editingRoom?.id
+      ? featuredRoom
+      : undefined;
 
-    if (hotelsResult.error) {
-      console.error("Lỗi tải khách sạn:", hotelsResult.error);
-    } else {
-      setHotels((hotelsResult.data ?? []) as Hotel[]);
-    }
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_, session) => {
+      setCanFeature(session?.user.app_metadata.role === "admin");
+    });
 
-    if (roomsResult.error) {
-      console.error("Lỗi tải phòng:", roomsResult.error);
-    } else {
-      setRooms((roomsResult.data ?? []) as Room[]);
-    }
-
-    setLoading(false);
+    return () => subscription.unsubscribe();
   }, []);
+
+  const applyData = useCallback(
+    (result: Awaited<ReturnType<typeof fetchData>>) => {
+      const [hotelsResult, roomsResult] = result;
+
+      if (hotelsResult.error) {
+        console.error("Lỗi tải khách sạn:", hotelsResult.error);
+      } else {
+        setHotels((hotelsResult.data ?? []) as Hotel[]);
+      }
+
+      if (roomsResult.error) {
+        console.error("Lỗi tải phòng:", roomsResult.error);
+      } else {
+        setRooms((roomsResult.data ?? []) as Room[]);
+      }
+
+      setLoading(false);
+    },
+    []
+  );
 
   const failData = useCallback((error: unknown) => {
     console.error(error);
-
     setLoading(false);
-
   }, []);
 
   const loadData = useCallback(async () => {
@@ -144,11 +170,19 @@ export default function AdminRoomsPage() {
 
   useEffect(() => {
     let active = true;
+
     void fetchData().then(
-      result => { if (active) applyData(result); },
-      error => { if (active) failData(error); },
+      (result) => {
+        if (active) applyData(result);
+      },
+      (error) => {
+        if (active) failData(error);
+      }
     );
-    return () => { active = false; };
+
+    return () => {
+      active = false;
+    };
   }, [applyData, failData]);
 
   const filteredRooms = useMemo(() => {
@@ -204,48 +238,35 @@ export default function AdminRoomsPage() {
       name_en: room.name_en,
       description_vi: room.description_vi ?? "",
       description_en: room.description_en ?? "",
-      size:
-        room.size !== null
-          ? String(room.size)
-          : "",
+      size: room.size !== null ? String(room.size) : "",
       max_guests: String(room.max_guests),
       beds_vi: room.beds_vi ?? "",
       beds_en: room.beds_en ?? "",
-      base_price_daily: String(
-        room.base_price_daily ?? 0
-      ),
-      base_price_monthly: String(
-        room.base_price_monthly ?? 0
-      ),
+      base_price_daily: String(room.base_price_daily ?? 0),
+      base_price_monthly: String(room.base_price_monthly ?? 0),
       quantity: String(room.quantity),
-      amenities_vi:
-        Array.isArray(room.amenities_vi)
-          ? room.amenities_vi.join(", ")
-          : "",
-      amenities_en:
-        Array.isArray(room.amenities_en)
-          ? room.amenities_en.join(", ")
-          : "",
+      amenities_vi: Array.isArray(room.amenities_vi)
+        ? room.amenities_vi.join(", ")
+        : "",
+      amenities_en: Array.isArray(room.amenities_en)
+        ? room.amenities_en.join(", ")
+        : "",
       status: room.status,
+      is_featured: Boolean(room.is_featured),
     });
 
     setShowForm(true);
   };
 
   const closeForm = () => {
-    if (saving) {
-      return;
-    }
+    if (saving) return;
 
     setShowForm(false);
     setEditingRoom(null);
     setForm(emptyForm);
   };
 
-  const updateForm = (
-    field: keyof RoomForm,
-    value: string
-  ) => {
+  const updateForm = (field: keyof RoomForm, value: string) => {
     setForm((current) => ({
       ...current,
       [field]: value,
@@ -282,52 +303,30 @@ export default function AdminRoomsPage() {
 
     const quantity = Number(form.quantity);
     const maxGuests = Number(form.max_guests);
-
-    const basePriceDaily = Number(
-      form.base_price_daily
-    );
-
-    const basePriceMonthly = Number(
-      form.base_price_monthly
-    );
+    const basePriceDaily = Number(form.base_price_daily);
+    const basePriceMonthly = Number(form.base_price_monthly);
 
     const size =
-      form.size.trim() === ""
-        ? null
-        : Number(form.size);
+      form.size.trim() === "" ? null : Number(form.size);
 
-    if (
-      !Number.isInteger(quantity) ||
-      quantity < 0
-    ) {
+    if (!Number.isInteger(quantity) || quantity < 0) {
       window.alert(
         "Số lượng phòng phải là số nguyên từ 0 trở lên."
       );
       return;
     }
 
-    if (
-      !Number.isInteger(maxGuests) ||
-      maxGuests < 1
-    ) {
-      window.alert(
-        "Số khách tối đa phải từ 1 trở lên."
-      );
+    if (!Number.isInteger(maxGuests) || maxGuests < 1) {
+      window.alert("Số khách tối đa phải từ 1 trở lên.");
       return;
     }
 
-    if (
-      !Number.isFinite(basePriceDaily) ||
-      basePriceDaily < 0
-    ) {
+    if (!Number.isFinite(basePriceDaily) || basePriceDaily < 0) {
       window.alert("Giá mỗi đêm không hợp lệ.");
       return;
     }
 
-    if (
-      !Number.isFinite(basePriceMonthly) ||
-      basePriceMonthly < 0
-    ) {
+    if (!Number.isFinite(basePriceMonthly) || basePriceMonthly < 0) {
       window.alert("Giá tháng không hợp lệ.");
       return;
     }
@@ -340,127 +339,243 @@ export default function AdminRoomsPage() {
       return;
     }
 
-    setSaving(true);
+    const shouldFeature =
+      form.status === "active" && form.is_featured;
 
-    const payload = {
-      hotel_id: Number(form.hotel_id),
-      slug: form.slug.trim(),
-      name_vi: form.name_vi.trim(),
-      name_en: form.name_en.trim(),
-      description_vi:
-        form.description_vi.trim() || null,
-      description_en:
-        form.description_en.trim() || null,
-      size,
-      max_guests: maxGuests,
-      beds_vi: form.beds_vi.trim() || null,
-      beds_en: form.beds_en.trim() || null,
-      base_price_daily: basePriceDaily,
-      base_price_monthly: basePriceMonthly,
-      quantity,
-      amenities_vi:
-        parseAmenities(form.amenities_vi),
-      amenities_en:
-        parseAmenities(form.amenities_en),
-      status: form.status,
-    };
-
-    let error = null;
-
-    if (editingRoom) {
-      if (quantity < editingRoom.quantity) {
-        try {
-          if (quantity < await countGoHostSources(editingRoom.id)) {
-            window.alert("Số lượng mới thấp hơn số phòng vật lý đã khai báo trong GoHost.");
-            setSaving(false);
-            return;
-          }
-        } catch {
-          window.alert("Không thể kiểm tra nguồn GoHost trước khi giảm số lượng.");
-          setSaving(false);
-          return;
-        }
-      }
-      const result = await supabase
-        .from("rooms")
-        .update(payload)
-        .eq("id", editingRoom.id);
-
-      error = result.error;
-    } else if (payload.status === "active") {
-      const result = await supabase.from("rooms").insert(payload).select("*").single();
-      error = result.error;
-      if (!error && result.data) {
-        setEditingRoom(result.data as Room);
-        setSaving(false);
-        await loadData();
-        window.alert("Đã lưu loại phòng. Có thể khai báo nguồn GoHost ngay bên dưới số lượng.");
-        return;
-      }
-    } else {
-      const result = await supabase
-        .from("rooms")
-        .insert(payload);
-
-      error = result.error;
-    }
-
-    if (error) {
-      console.error("Lỗi lưu phòng:", error);
-
-      window.alert(
-        `Không thể lưu phòng.\n\n${error.message}`
-      );
-
-      setSaving(false);
-      return;
-    }
-
-    setSaving(false);
-    setShowForm(false);
-    setEditingRoom(null);
-    setForm(emptyForm);
-
-    await loadData();
-  };
-
-  const deleteRoom = async (room: Room) => {
-    const confirmed = window.confirm(
-      `Bạn có chắc muốn xóa loại phòng "${room.name_vi}"?\n\nNếu phòng này đã từng được dùng trong booking, database có thể không cho phép xóa.`
+    const featuredChanged = Boolean(editingRoom) && (
+      shouldFeature !== Boolean(editingRoom?.is_featured) ||
+      (shouldFeature &&
+        String(editingRoom?.hotel_id) !== form.hotel_id)
     );
 
-    if (!confirmed) {
+    if (featuredChanged && !canFeature) {
+      window.alert(
+        "Chỉ quản trị viên được thay đổi phòng tiêu biểu."
+      );
       return;
     }
+
+    if (
+      featuredChanged &&
+      shouldFeature &&
+      replacingFeaturedRoom &&
+      !window.confirm(
+        `Thay “${replacingFeaturedRoom.name_vi}” bằng “${form.name_vi.trim()}” làm phòng tiêu biểu của cơ sở này?`
+      )
+    ) {
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const payload = {
+        hotel_id: Number(form.hotel_id),
+        slug: form.slug.trim(),
+        name_vi: form.name_vi.trim(),
+        name_en: form.name_en.trim(),
+        description_vi: form.description_vi.trim() || null,
+        description_en: form.description_en.trim() || null,
+        size,
+        max_guests: maxGuests,
+        beds_vi: form.beds_vi.trim() || null,
+        beds_en: form.beds_en.trim() || null,
+        base_price_daily: basePriceDaily,
+        base_price_monthly: basePriceMonthly,
+        quantity,
+        amenities_vi: parseAmenities(form.amenities_vi),
+        amenities_en: parseAmenities(form.amenities_en),
+        status: form.status,
+      };
+
+      let error: { code?: string; message: string } | null = null;
+
+      if (editingRoom) {
+        if (quantity < editingRoom.quantity) {
+          try {
+            if (
+              quantity <
+              (await countGoHostSources(editingRoom.id))
+            ) {
+              window.alert(
+                "Số lượng mới thấp hơn số phòng vật lý đã khai báo trong GoHost."
+              );
+              return;
+            }
+          } catch {
+            window.alert(
+              "Không thể kiểm tra nguồn GoHost trước khi giảm số lượng."
+            );
+            return;
+          }
+        }
+
+        const result = featuredChanged
+          ? await supabase.rpc("save_room_featured_selection", {
+              p_room_id: editingRoom.id,
+              p_changes: payload,
+              p_featured: shouldFeature,
+              p_expected_featured_id: featuredRoom?.id ?? null,
+            })
+          : await supabase
+              .from("rooms")
+              .update(payload)
+              .eq("id", editingRoom.id);
+
+        error = result.error;
+
+        if (error?.code === "40001" && featuredChanged) {
+          await loadData();
+        }
+      } else if (payload.status === "active") {
+        const result = await supabase
+          .from("rooms")
+          .insert(payload)
+          .select("*")
+          .single();
+
+        error = result.error;
+
+        if (!error && result.data) {
+          setEditingRoom(result.data as Room);
+          setSaving(false);
+          await loadData();
+
+          window.alert(
+            "Đã lưu loại phòng. Có thể khai báo nguồn GoHost ngay bên dưới số lượng."
+          );
+
+          return;
+        }
+      } else {
+        const result = await supabase
+          .from("rooms")
+          .insert(payload);
+
+        error = result.error;
+      }
+
+      if (error) {
+        console.error("Lỗi lưu phòng:", error);
+
+        window.alert(
+          `Không thể lưu phòng.\n\n${error.message}`
+        );
+
+        return;
+      }
+
+      setShowForm(false);
+      setEditingRoom(null);
+      setForm(emptyForm);
+
+      await loadData();
+    } catch (error) {
+      console.error("Lỗi khi lưu phòng:", error);
+
+      window.alert(
+        "Đã xảy ra lỗi khi lưu phòng. Vui lòng thử lại."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // XÓA PHÒNG: kiểm tra kết quả thực tế từ database.
+  // Không tự động xóa booking, lịch sử hoặc dữ liệu liên quan.
+  const deleteRoom = async (room: Room) => {
+    if (deleting !== null) return;
+
+    const hotelName =
+      getHotel(room.hotel_id)?.name_vi ?? "Không xác định";
+
+    const confirmed = window.confirm(
+      `XÁC NHẬN XÓA LOẠI PHÒNG\n\n` +
+        `Tên phòng: ${room.name_vi}\n` +
+        `Khách sạn: ${hotelName}\n\n` +
+        `Loại phòng sẽ bị xóa khỏi hệ thống.\n` +
+        `Dữ liệu booking và lịch sử liên quan sẽ không bị tự động xóa.\n\n` +
+        `Nếu database còn dữ liệu đang tham chiếu đến phòng này, thao tác sẽ bị từ chối.\n\n` +
+        `Mày có chắc chắn muốn xóa?`
+    );
+
+    if (!confirmed) return;
 
     setDeleting(room.id);
 
-    const { error } = await supabase
-      .from("rooms")
-      .delete()
-      .eq("id", room.id);
+    try {
+      const { data, error } = await supabase
+        .from("rooms")
+        .delete()
+        .eq("id", room.id)
+        .select("id");
 
-    if (error) {
-      console.error("Lỗi xóa phòng:", error);
+      if (error) {
+        console.error("Lỗi xóa phòng:", error);
+
+        if (error.code === "23503") {
+          window.alert(
+            "KHÔNG THỂ XÓA PHÒNG\n\n" +
+              "Phòng vẫn đang được dữ liệu khác sử dụng, ví dụ booking, lịch sử đặt phòng hoặc dữ liệu đồng bộ.\n\n" +
+              "Database đã bảo vệ dữ liệu liên quan nên không cho phép xóa.\n\n" +
+              "Cần kiểm tra các bảng đang tham chiếu đến phòng này trước khi xử lý tiếp."
+          );
+        } else if (
+          error.code === "42501" ||
+          error.code === "PGRST301"
+        ) {
+          window.alert(
+            "KHÔNG CÓ QUYỀN XÓA PHÒNG\n\n" +
+              "Tài khoản hiện tại chưa được cấp quyền xóa phòng.\n\n" +
+              "Cần kiểm tra quyền DELETE và chính sách RLS trên Supabase."
+          );
+        } else {
+          window.alert(
+            `KHÔNG THỂ XÓA PHÒNG\n\n` +
+              `${error.message}\n\n` +
+              `Mã lỗi: ${error.code ?? "Không xác định"}`
+          );
+        }
+
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        window.alert(
+          "KHÔNG CÓ PHÒNG NÀO ĐƯỢC XÓA.\n\n" +
+            "Database không trả về bản ghi đã xóa.\n\n" +
+            "Có thể phòng không còn tồn tại hoặc tài khoản chưa có quyền DELETE theo chính sách RLS."
+        );
+
+        await loadData();
+        return;
+      }
+
+      if (editingRoom?.id === room.id) {
+        setShowForm(false);
+        setEditingRoom(null);
+        setForm(emptyForm);
+      }
 
       window.alert(
-        `Không thể xóa phòng.\n\n${error.message}\n\nNếu phòng đã có booking, nên chuyển trạng thái sang "Ngừng bán" thay vì xóa.`
+        `Đã xóa loại phòng "${room.name_vi}" thành công.`
       );
 
+      await loadData();
+    } catch (error) {
+      console.error("Lỗi không xác định khi xóa phòng:", error);
+
+      window.alert(
+        "Đã xảy ra lỗi khi xóa phòng. Vui lòng kiểm tra Console và thử lại."
+      );
+    } finally {
       setDeleting(null);
-      return;
     }
-
-    setDeleting(null);
-
-    await loadData();
   };
 
   const toggleStatus = async (room: Room) => {
     const newStatus =
-      room.status === "active"
-        ? "inactive"
-        : "active";
+      room.status === "active" ? "inactive" : "active";
 
     const { error } = await supabase
       .from("rooms")
@@ -470,10 +585,7 @@ export default function AdminRoomsPage() {
       .eq("id", room.id);
 
     if (error) {
-      console.error(
-        "Lỗi đổi trạng thái:",
-        error
-      );
+      console.error("Lỗi đổi trạng thái:", error);
 
       window.alert(
         `Không thể cập nhật trạng thái.\n\n${error.message}`
@@ -496,9 +608,7 @@ export default function AdminRoomsPage() {
 
   const formatMoney = (value: number) => {
     return (
-      new Intl.NumberFormat("vi-VN").format(
-        value
-      ) + " đ"
+      new Intl.NumberFormat("vi-VN").format(value) + " đ"
     );
   };
 
@@ -529,21 +639,14 @@ export default function AdminRoomsPage() {
         <select
           value={selectedHotel}
           onChange={(event) =>
-            setSelectedHotel(
-              event.target.value
-            )
+            setSelectedHotel(event.target.value)
           }
           className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
         >
-          <option value="all">
-            Tất cả khách sạn
-          </option>
+          <option value="all">Tất cả khách sạn</option>
 
           {hotels.map((hotel) => (
-            <option
-              key={hotel.id}
-              value={String(hotel.id)}
-            >
+            <option key={hotel.id} value={String(hotel.id)}>
               {hotel.name_vi}
             </option>
           ))}
@@ -551,9 +654,7 @@ export default function AdminRoomsPage() {
 
         <input
           value={search}
-          onChange={(event) =>
-            setSearch(event.target.value)
-          }
+          onChange={(event) => setSearch(event.target.value)}
           placeholder="Tìm tên phòng hoặc slug..."
           className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
         />
@@ -562,17 +663,14 @@ export default function AdminRoomsPage() {
       <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Tổng loại phòng"
-          value={String(
-            filteredRooms.length
-          )}
+          value={String(filteredRooms.length)}
         />
 
         <StatCard
           label="Đang bán"
           value={String(
             filteredRooms.filter(
-              (room) =>
-                room.status === "active"
+              (room) => room.status === "active"
             ).length
           )}
         />
@@ -581,8 +679,7 @@ export default function AdminRoomsPage() {
           label="Ngừng bán"
           value={String(
             filteredRooms.filter(
-              (room) =>
-                room.status === "inactive"
+              (room) => room.status === "inactive"
             ).length
           )}
         />
@@ -592,8 +689,7 @@ export default function AdminRoomsPage() {
           value={String(
             filteredRooms.reduce(
               (total, room) =>
-                total +
-                Number(room.quantity || 0),
+                total + Number(room.quantity || 0),
               0
             )
           )}
@@ -605,41 +701,15 @@ export default function AdminRoomsPage() {
           <table className="w-full min-w-[1250px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <th className="px-5 py-4">
-                  Phòng
-                </th>
-
-                <th className="px-5 py-4">
-                  Khách sạn
-                </th>
-
-                <th className="px-5 py-4">
-                  Diện tích
-                </th>
-
-                <th className="px-5 py-4">
-                  Sức chứa
-                </th>
-
-                <th className="px-5 py-4">
-                  Giá/đêm
-                </th>
-
-                <th className="px-5 py-4">
-                  Giá/tháng
-                </th>
-
-                <th className="px-5 py-4">
-                  Số lượng
-                </th>
-
-                <th className="px-5 py-4">
-                  Trạng thái
-                </th>
-
-                <th className="px-5 py-4 text-right">
-                  Thao tác
-                </th>
+                <th className="px-5 py-4">Phòng</th>
+                <th className="px-5 py-4">Khách sạn</th>
+                <th className="px-5 py-4">Diện tích</th>
+                <th className="px-5 py-4">Sức chứa</th>
+                <th className="px-5 py-4">Giá/đêm</th>
+                <th className="px-5 py-4">Giá/tháng</th>
+                <th className="px-5 py-4">Số lượng</th>
+                <th className="px-5 py-4">Trạng thái</th>
+                <th className="px-5 py-4 text-right">Thao tác</th>
               </tr>
             </thead>
 
@@ -686,15 +756,12 @@ export default function AdminRoomsPage() {
 
                     <td className="px-5 py-4">
                       <div className="text-slate-700">
-                        {getHotel(room.hotel_id)
-                          ?.name_vi ?? "—"}
+                        {getHotel(room.hotel_id)?.name_vi ?? "—"}
                       </div>
                     </td>
 
                     <td className="px-5 py-4 text-slate-600">
-                      {room.size
-                        ? `${room.size} m²`
-                        : "—"}
+                      {room.size ? `${room.size} m²` : "—"}
                     </td>
 
                     <td className="px-5 py-4 text-slate-600">
@@ -704,9 +771,7 @@ export default function AdminRoomsPage() {
                     <td className="px-5 py-4">
                       <div className="font-semibold text-slate-800">
                         {formatMoney(
-                          Number(
-                            room.base_price_daily || 0
-                          )
+                          Number(room.base_price_daily || 0)
                         )}
                       </div>
 
@@ -718,9 +783,7 @@ export default function AdminRoomsPage() {
                     <td className="px-5 py-4">
                       <div className="font-semibold text-slate-800">
                         {formatMoney(
-                          Number(
-                            room.base_price_monthly || 0
-                          )
+                          Number(room.base_price_monthly || 0)
                         )}
                       </div>
 
@@ -738,9 +801,7 @@ export default function AdminRoomsPage() {
                     <td className="px-5 py-4">
                       <button
                         type="button"
-                        onClick={() =>
-                          toggleStatus(room)
-                        }
+                        onClick={() => toggleStatus(room)}
                         className={`rounded-full px-3 py-1 text-xs font-medium ${
                           room.status === "active"
                             ? "bg-emerald-50 text-emerald-700"
@@ -751,28 +812,29 @@ export default function AdminRoomsPage() {
                           ? "Đang bán"
                           : "Ngừng bán"}
                       </button>
+
+                      {room.is_featured && (
+                        <span className="mt-1 block text-xs font-semibold text-sky-700">
+                          Phòng tiêu biểu
+                        </span>
+                      )}
                     </td>
 
                     <td className="px-5 py-4 text-right">
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
-                          onClick={() =>
-                            openEdit(room)
-                          }
-                          className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          onClick={() => openEdit(room)}
+                          disabled={deleting !== null}
+                          className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
                         >
                           Sửa
                         </button>
 
                         <button
                           type="button"
-                          onClick={() =>
-                            deleteRoom(room)
-                          }
-                          disabled={
-                            deleting === room.id
-                          }
+                          onClick={() => deleteRoom(room)}
+                          disabled={deleting !== null}
                           className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
                         >
                           {deleting === room.id
@@ -795,9 +857,7 @@ export default function AdminRoomsPage() {
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-5">
               <div>
                 <h2 className="text-lg font-semibold text-slate-900">
-                  {editingRoom
-                    ? "Sửa loại phòng"
-                    : "Thêm loại phòng"}
+                  {editingRoom ? "Sửa loại phòng" : "Thêm loại phòng"}
                 </h2>
 
                 <p className="mt-1 text-xs text-slate-500">
@@ -825,23 +885,16 @@ export default function AdminRoomsPage() {
                     <select
                       value={form.hotel_id}
                       onChange={(event) =>
-                        updateForm(
-                          "hotel_id",
-                          event.target.value
-                        )
+                        updateForm("hotel_id", event.target.value)
                       }
                       className={inputClass}
                     >
-                      <option value="">
-                        Chọn khách sạn
-                      </option>
+                      <option value="">Chọn khách sạn</option>
 
                       {hotels.map((hotel) => (
                         <option
                           key={hotel.id}
-                          value={String(
-                            hotel.id
-                          )}
+                          value={String(hotel.id)}
                         >
                           {hotel.name_vi}
                         </option>
@@ -853,10 +906,7 @@ export default function AdminRoomsPage() {
                     <input
                       value={form.slug}
                       onChange={(event) =>
-                        updateForm(
-                          "slug",
-                          event.target.value
-                        )
+                        updateForm("slug", event.target.value)
                       }
                       placeholder="deluxe-double"
                       className={inputClass}
@@ -867,10 +917,7 @@ export default function AdminRoomsPage() {
                     <input
                       value={form.name_vi}
                       onChange={(event) =>
-                        updateForm(
-                          "name_vi",
-                          event.target.value
-                        )
+                        updateForm("name_vi", event.target.value)
                       }
                       placeholder="Deluxe Double"
                       className={inputClass}
@@ -881,10 +928,7 @@ export default function AdminRoomsPage() {
                     <input
                       value={form.name_en}
                       onChange={(event) =>
-                        updateForm(
-                          "name_en",
-                          event.target.value
-                        )
+                        updateForm("name_en", event.target.value)
                       }
                       placeholder="Deluxe Double Room"
                       className={inputClass}
@@ -897,10 +941,7 @@ export default function AdminRoomsPage() {
                       min="0"
                       value={form.size}
                       onChange={(event) =>
-                        updateForm(
-                          "size",
-                          event.target.value
-                        )
+                        updateForm("size", event.target.value)
                       }
                       placeholder="25"
                       className={inputClass}
@@ -913,10 +954,7 @@ export default function AdminRoomsPage() {
                       min="1"
                       value={form.max_guests}
                       onChange={(event) =>
-                        updateForm(
-                          "max_guests",
-                          event.target.value
-                        )
+                        updateForm("max_guests", event.target.value)
                       }
                       className={inputClass}
                     />
@@ -926,9 +964,7 @@ export default function AdminRoomsPage() {
                     <input
                       type="number"
                       min="0"
-                      value={
-                        form.base_price_daily
-                      }
+                      value={form.base_price_daily}
                       onChange={(event) =>
                         updateForm(
                           "base_price_daily",
@@ -948,9 +984,7 @@ export default function AdminRoomsPage() {
                     <input
                       type="number"
                       min="0"
-                      value={
-                        form.base_price_monthly
-                      }
+                      value={form.base_price_monthly}
                       onChange={(event) =>
                         updateForm(
                           "base_price_monthly",
@@ -972,10 +1006,7 @@ export default function AdminRoomsPage() {
                       min="0"
                       value={form.quantity}
                       onChange={(event) =>
-                        updateForm(
-                          "quantity",
-                          event.target.value
-                        )
+                        updateForm("quantity", event.target.value)
                       }
                       className={inputClass}
                     />
@@ -986,8 +1017,16 @@ export default function AdminRoomsPage() {
                   </Field>
                 </div>
 
-                <GoHostSources roomId={editingRoom?.id} quantity={Number(form.quantity)} disabled={saving}
-                  key={editingRoom ? editingRoom.id + "/" + editingRoom.quantity : "new"} />
+                <GoHostSources
+                  roomId={editingRoom?.id}
+                  quantity={Number(form.quantity)}
+                  disabled={saving}
+                  key={
+                    editingRoom
+                      ? editingRoom.id + "/" + editingRoom.quantity
+                      : "new"
+                  }
+                />
 
                 <div className="mt-5 rounded-xl border border-sky-100 bg-sky-50 p-4">
                   <div className="text-sm font-semibold text-sky-900">
@@ -1007,9 +1046,7 @@ export default function AdminRoomsPage() {
 
                       <div className="mt-1 font-semibold text-emerald-700">
                         {formatMoney(
-                          Number(
-                            form.base_price_daily || 0
-                          )
+                          Number(form.base_price_daily || 0)
                         )}{" "}
                         / đêm
                       </div>
@@ -1022,9 +1059,7 @@ export default function AdminRoomsPage() {
 
                       <div className="mt-1 font-semibold text-blue-700">
                         {formatMoney(
-                          Number(
-                            form.base_price_monthly || 0
-                          )
+                          Number(form.base_price_monthly || 0)
                         )}{" "}
                         / tháng
                       </div>
@@ -1043,10 +1078,7 @@ export default function AdminRoomsPage() {
                     <input
                       value={form.beds_vi}
                       onChange={(event) =>
-                        updateForm(
-                          "beds_vi",
-                          event.target.value
-                        )
+                        updateForm("beds_vi", event.target.value)
                       }
                       placeholder="1 giường đôi"
                       className={inputClass}
@@ -1057,10 +1089,7 @@ export default function AdminRoomsPage() {
                     <input
                       value={form.beds_en}
                       onChange={(event) =>
-                        updateForm(
-                          "beds_en",
-                          event.target.value
-                        )
+                        updateForm("beds_en", event.target.value)
                       }
                       placeholder="1 double bed"
                       className={inputClass}
@@ -1077,9 +1106,7 @@ export default function AdminRoomsPage() {
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field label="Mô tả tiếng Việt">
                     <textarea
-                      value={
-                        form.description_vi
-                      }
+                      value={form.description_vi}
                       onChange={(event) =>
                         updateForm(
                           "description_vi",
@@ -1093,9 +1120,7 @@ export default function AdminRoomsPage() {
 
                   <Field label="Mô tả tiếng Anh">
                     <textarea
-                      value={
-                        form.description_en
-                      }
+                      value={form.description_en}
                       onChange={(event) =>
                         updateForm(
                           "description_en",
@@ -1162,22 +1187,59 @@ export default function AdminRoomsPage() {
                     onChange={(event) =>
                       updateForm(
                         "status",
-                        event.target.value as
-                          | "active"
-                          | "inactive"
+                        event.target.value as "active" | "inactive"
                       )
                     }
                     className={inputClass}
                   >
-                    <option value="active">
-                      Đang bán
-                    </option>
-
-                    <option value="inactive">
-                      Ngừng bán
-                    </option>
+                    <option value="active">Đang bán</option>
+                    <option value="inactive">Ngừng bán</option>
                   </select>
                 </Field>
+
+                {editingRoom && (
+                  <div className="mt-4 rounded-xl border border-slate-200 p-4">
+                    <label className="flex items-center gap-3 font-medium text-slate-900">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        className="peer sr-only"
+                        checked={
+                          form.status === "active" &&
+                          form.is_featured
+                        }
+                        disabled={
+                          !canFeature ||
+                          form.status !== "active" ||
+                          saving
+                        }
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            is_featured: event.target.checked,
+                          }))
+                        }
+                      />
+
+                      <span
+                        aria-hidden="true"
+                        className="relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-sky-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-sky-600 peer-disabled:opacity-50"
+                      />
+
+                      Phòng tiêu biểu
+                    </label>
+
+                    <p className="mt-2 text-sm text-slate-600">
+                      {!canFeature
+                        ? "Chỉ quản trị viên được thay đổi phòng tiêu biểu."
+                        : form.status !== "active"
+                          ? "Chỉ phòng đang công khai mới có thể làm phòng tiêu biểu."
+                          : replacingFeaturedRoom
+                            ? `Phòng tiêu biểu hiện tại: ${replacingFeaturedRoom.name_vi}. Bật công tắc và lưu để thay thế phòng này.`
+                            : "Mỗi cơ sở có tối đa một phòng tiêu biểu trên trang chủ."}
+                    </p>
+                  </div>
+                )}
               </section>
             </div>
 
@@ -1238,9 +1300,7 @@ function StatCard({
 }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5">
-      <div className="text-sm text-slate-500">
-        {label}
-      </div>
+      <div className="text-sm text-slate-500">{label}</div>
 
       <div className="mt-2 text-2xl font-semibold text-slate-900">
         {value}

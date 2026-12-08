@@ -148,3 +148,12 @@ body {
   --shadow-card: 0 1px 2px rgba(16,58,41,.06),0 8px 24px -12px rgba(16,58,41,.18);
   --shadow-card-hover: 0 2px 4px rgba(16,58,41,.08),0 20px 40px -16px rgba(16,58,41,.28);
 }
+
+
+/* Blog Vietnamese typography fix */
+.blog-journal .font-serif,
+.blog-article h1,
+.blog-article h2,
+.blog-article h3 {
+  font-family: var(--font-serif);
+}

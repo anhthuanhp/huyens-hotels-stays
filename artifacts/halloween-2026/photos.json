@@ -1,0 +1,86 @@
+[
+  {
+    "hotel_slug": "ae-guesthouse",
+    "room_id": 3,
+    "name_vi": "Phòng Studio without Window",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/ae-guesthouse/standard-room/ae-guesthouse-phong-studio-without-window-anh-dai-dien-01-m117.webp"
+  },
+  {
+    "hotel_slug": "ae-guesthouse",
+    "room_id": 4,
+    "name_vi": "Phòng Family cho 3 người",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/ae-guesthouse/family-room/ae-guesthouse-phong-family-cho-3-nguoi-anh-dai-dien-01-m156.webp"
+  },
+  {
+    "hotel_slug": "ae-guesthouse",
+    "room_id": 11,
+    "name_vi": "Phòng đôi có ban công rộng",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/ae-guesthouse/double-balcony/ae-guesthouse-phong-doi-co-ban-cong-rong-anh-dai-dien-02-m149.webp"
+  },
+  {
+    "hotel_slug": "ae-guesthouse",
+    "room_id": 12,
+    "name_vi": "Phòng giường đôi có cửa sổ",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/ae-guesthouse/deluxe-windown/ae-guesthouse-phong-giuong-doi-co-cua-so-anh-dai-dien-01-m164.webp"
+  },
+  {
+    "hotel_slug": "ae-guesthouse",
+    "room_id": 13,
+    "name_vi": "Phòng đôi hạng tiết kiệm",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/ae-guesthouse/eco-double/ae-guesthouse-phong-doi-hang-tiet-kiem-anh-dai-dien-02-m174.webp"
+  },
+  {
+    "hotel_slug": "anh-kim-hotel",
+    "room_id": 1,
+    "name_vi": "Phòng Standard Double",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/anh-kim-hotel/standard-double/anh-kim-hotel-phong-standard-double-anh-dai-dien-07-m137.webp"
+  },
+  {
+    "hotel_slug": "anh-kim-hotel",
+    "room_id": 2,
+    "name_vi": "Phòng Double có cửa sổ",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/anh-kim-hotel/deluxe-double/anh-kim-hotel-phong-double-co-cua-so-anh-dai-dien-05-m198.webp"
+  },
+  {
+    "hotel_slug": "anh-kim-hotel",
+    "room_id": 9,
+    "name_vi": "Phòng Family with City View",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/anh-kim-hotel/family-room/anh-kim-hotel-phong-family-with-city-view-anh-dai-dien-08-m190.webp"
+  },
+  {
+    "hotel_slug": "anh-kim-hotel",
+    "room_id": 10,
+    "name_vi": "Phòng Deluxe Double có ban công",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/anh-kim-hotel/deluxe-double/anh-kim-hotel-phong-deluxe-double-co-ban-cong-anh-dai-dien-02-m205.webp"
+  },
+  {
+    "hotel_slug": "huyen-house",
+    "room_id": 5,
+    "name_vi": "Phòng Cozy cho 1 người",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/huyen-house/cozy-room/huyen-house-phong-cozy-cho-1-nguoi-anh-dai-dien-03-m78.jpg"
+  },
+  {
+    "hotel_slug": "huyen-house",
+    "room_id": 6,
+    "name_vi": "Phòng Deluxe Double",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/huyen-house/family-house/huyen-house-phong-deluxe-double-anh-dai-dien-06-m86.jpg"
+  },
+  {
+    "hotel_slug": "huyenhomestay",
+    "room_id": 7,
+    "name_vi": "Phòng Double có cửa sổ",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/huyenhomestay/private-room/huyenhomestay-phong-double-co-cua-so-anh-dai-dien-02-m222.webp"
+  },
+  {
+    "hotel_slug": "huyenhomestay",
+    "room_id": 8,
+    "name_vi": "Phòng Family có ban công",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/huyenhomestay/family-homestay/huyenhomestay-phong-family-co-ban-cong-anh-dai-dien-01-m88.webp"
+  },
+  {
+    "hotel_slug": "huyenhomestay",
+    "room_id": 14,
+    "name_vi": "Phòng Double có sân",
+    "public_url": "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/rooms/huyenhomestay/huyen-double/huyenhomestay-phong-double-co-san-anh-dai-dien-02-m215.webp"
+  }
+]

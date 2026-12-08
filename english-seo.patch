@@ -1,0 +1,909 @@
+diff --git a/app/blog/[slug]/BlogDetailClient.tsx b/app/blog/[slug]/BlogDetailClient.tsx
+index f65deb1..481432c 100644
+--- a/app/blog/[slug]/BlogDetailClient.tsx
++++ b/app/blog/[slug]/BlogDetailClient.tsx
+@@ -6,7 +6,7 @@ import { useLanguage } from "@/app/lib/use-language";
+ import Image from "next/image";
+ import CityTravelGuide from "../../components/CityTravelGuide";
+ import { CITY_GUIDE_SLUG } from "../../data/city-guide";
+-import { parseBlogContent, splitBlogLinks } from "../../lib/blog-content";
++import { englishBlogHref, parseBlogContent, splitBlogLinks } from "../../lib/blog-content";
+ import Link from "@/app/components/LocalizedLink";
+ 
+ type BlogPost = {
+@@ -30,10 +30,14 @@ type BlogPost = {
+ 
+ type Props = {
+   post: BlogPost;
++  translatedPaths: readonly string[];
++  siteUrl: string;
+ };
+ 
+ export default function BlogDetailClient({
+   post,
++  translatedPaths,
++  siteUrl,
+ }: Props) {
+   const language = useLanguage();
+ 
+@@ -131,7 +135,7 @@ export default function BlogDetailClient({
+ ) : (
+   <p key={post.id + "-" + index} className="whitespace-pre-line text-lg leading-9 text-slate-700">
+     {splitBlogLinks(block.text).map((part, partIndex) => part.href ? (
+-      <span key={partIndex}><a href={part.href} className="break-words font-medium text-sky-800 underline underline-offset-4">{part.text}</a>{part.suffix}</span>
++      <span key={partIndex}><a href={isVi ? part.href : englishBlogHref(part.href, translatedPaths, siteUrl)} className="break-words font-medium text-sky-800 underline underline-offset-4">{part.text}</a>{part.suffix}</span>
+     ) : <span key={partIndex}>{part.text}</span>)}
+   </p>
+ ))
+diff --git a/app/blog/[slug]/page.tsx b/app/blog/[slug]/page.tsx
+index 9218eeb..86fd401 100644
+--- a/app/blog/[slug]/page.tsx
++++ b/app/blog/[slug]/page.tsx
+@@ -1,4 +1,6 @@
+ import { languageAlternates } from "@/app/lib/localized-path";
++import { englishInventory, englishPaths } from "@/app/lib/english-data";
++import { canonicalSeoPath } from "@/app/lib/room-seo-slugs";
+ import { BLOG_SEO, seoDescription } from "../../lib/seo";
+ import type { Metadata } from "next";
+ import { notFound } from "next/navigation";
+@@ -174,12 +176,12 @@ function truncateDescription(
+ ========================================================= */
+ 
+ function createBreadcrumbStructuredData(
+-  post: BlogPost,
+-  siteUrl: string
++  title: string,
++  siteUrl: string,
++  blogUrl: string,
++  canonicalUrl: string,
++  english: boolean
+ ) {
+-  const canonicalUrl =
+-    `${siteUrl}/blog/${post.slug}`;
+-
+   return {
+     "@context":
+       "https://schema.org",
+@@ -196,7 +198,7 @@ function createBreadcrumbStructuredData(
+           "ListItem",
+         position: 1,
+         name:
+-          "Trang chủ",
++          english ? "Home" : "Trang chủ",
+         item:
+           siteUrl,
+       },
+@@ -205,16 +207,16 @@ function createBreadcrumbStructuredData(
+           "ListItem",
+         position: 2,
+         name:
+-          "Blog",
++          english ? "Travel guides" : "Blog",
+         item:
+-          `${siteUrl}/blog`,
++          blogUrl,
+       },
+       {
+         "@type":
+           "ListItem",
+         position: 3,
+         name:
+-          post.title_vi,
++          title,
+         item:
+           canonicalUrl,
+       },
+@@ -409,16 +411,22 @@ export async function generateMetadata({
+    PAGE
+ ========================================================= */
+ 
+-export default async function BlogDetailPage({
++export default function BlogDetailPage(props: Props) {
++  return <BlogArticle {...props} language="vi" />;
++}
++
++export async function BlogArticle({
+   params,
+-}: Props) {
++  language,
++}: Props & { language: "vi" | "en" }) {
+   const { slug } =
+     await params;
+ 
+   const post =
+     await getPost(slug);
+ 
+-  if (!post) {
++  const english = language === "en";
++  if (!post || (english && (!post.title_en?.trim() || !post.content_en?.trim()))) {
+     notFound();
+   }
+ 
+@@ -432,8 +440,13 @@ export default async function BlogDetailPage({
+       ""
+     );
+ 
+-  const canonicalUrl =
+-    `${cleanSiteUrl}/blog/${post.slug}`;
++  const homeUrl = cleanSiteUrl + (english ? "/en" : "");
++  const blogUrl = homeUrl + "/blog";
++  const canonicalUrl = blogUrl + "/" + encodeURIComponent(post.slug);
++  const category = english ? post.category_en : post.category_vi;
++  const translatedPaths = english
++    ? englishPaths(await englishInventory()).map(parts => canonicalSeoPath("/" + parts.map(encodeURIComponent).join("/")))
++    : [];
+ 
+   const imageUrl =
+     getImageUrl(
+@@ -443,10 +456,12 @@ export default async function BlogDetailPage({
+ 
+   const title =
+     cleanText(
+-      post.title_vi
++      english ? post.title_en : post.title_vi
+     );
+ 
+-  const description =
++  const description = english
++    ? seoDescription(post.excerpt_en?.trim() || cleanText(post.content_en ?? ""))
++    :
+     truncateDescription(
+       cleanText(
+         post.excerpt_vi ||
+@@ -481,20 +496,20 @@ export default async function BlogDetailPage({
+         post.updated_at,
+ 
+       inLanguage:
+-        "vi-VN",
++        english ? "en" : "vi-VN",
+ 
+       isPartOf: {
+         "@type":
+           "Blog",
+ 
+         "@id":
+-          `${cleanSiteUrl}/blog#blog`,
++          blogUrl + "#blog",
+ 
+         name:
+           "Huyen's Hotels & Stays",
+ 
+         url:
+-          `${cleanSiteUrl}/blog`,
++          blogUrl,
+       },
+ 
+       author: {
+@@ -535,10 +550,10 @@ export default async function BlogDetailPage({
+           }
+         : {}),
+ 
+-      ...(post.category_vi
++      ...(category
+         ? {
+             articleSection:
+-              post.category_vi,
++              category,
+           }
+         : {}),
+ 
+@@ -560,8 +575,7 @@ export default async function BlogDetailPage({
+ 
+   const breadcrumbStructuredData =
+     createBreadcrumbStructuredData(
+-      post,
+-      cleanSiteUrl
++      title, homeUrl, blogUrl, canonicalUrl, english
+     );
+ 
+   return (
+@@ -594,6 +608,8 @@ export default async function BlogDetailPage({
+ 
+       <BlogDetailClient
+         post={post}
++        translatedPaths={translatedPaths}
++        siteUrl={cleanSiteUrl}
+       />
+     </>
+   );
+diff --git a/app/en/blog/[slug]/page.tsx b/app/en/blog/[slug]/page.tsx
+index d19b8d1..a3de51d 100644
+--- a/app/en/blog/[slug]/page.tsx
++++ b/app/en/blog/[slug]/page.tsx
+@@ -1,4 +1,4 @@
+-import BlogDetailPage from "../../../blog/[slug]/page";
++import { BlogArticle } from "../../../blog/[slug]/page";
+ import { englishRouteMetadata } from "../../../lib/english-route-metadata";
+ 
+ export const revalidate = 60;
+@@ -7,4 +7,4 @@ export async function generateMetadata({ params }: Props) {
+   const { slug } = await params;
+   return englishRouteMetadata(["blog", slug]);
+ }
+-export default function EnglishBlogDetail(props: Props) { return <BlogDetailPage {...props} />; }
++export default function EnglishBlogDetail(props: Props) { return <BlogArticle {...props} language="en" />; }
+diff --git a/app/en/khach-san/[slug]/page.tsx b/app/en/khach-san/[slug]/page.tsx
+index 235d60d..fe869b2 100644
+--- a/app/en/khach-san/[slug]/page.tsx
++++ b/app/en/khach-san/[slug]/page.tsx
+@@ -1,4 +1,4 @@
+-import HotelPage from "../../../khach-san/[slug]/page";
++import { HotelDetails } from "../../../khach-san/[slug]/page";
+ import { englishRouteMetadata } from "../../../lib/english-route-metadata";
+ 
+ export const revalidate = 60;
+@@ -7,4 +7,4 @@ export async function generateMetadata({ params }: Props) {
+   const { slug } = await params;
+   return englishRouteMetadata(["khach-san", slug]);
+ }
+-export default function EnglishHotel(props: Props) { return <HotelPage {...props} />; }
++export default function EnglishHotel(props: Props) { return <HotelDetails {...props} language="en" />; }
+diff --git a/app/en/khach-san/[slug]/phong/[roomSlug]/page.tsx b/app/en/khach-san/[slug]/phong/[roomSlug]/page.tsx
+index f9d02c4..d060542 100644
+--- a/app/en/khach-san/[slug]/phong/[roomSlug]/page.tsx
++++ b/app/en/khach-san/[slug]/phong/[roomSlug]/page.tsx
+@@ -1,4 +1,4 @@
+-import RoomPage from "../../../../../khach-san/[slug]/phong/[roomSlug]/page";
++import { RoomDetails } from "../../../../../khach-san/[slug]/phong/[roomSlug]/page";
+ import { englishRouteMetadata } from "../../../../../lib/english-route-metadata";
+ 
+ export const revalidate = 60;
+@@ -7,4 +7,4 @@ export async function generateMetadata({ params }: Props) {
+   const { slug, roomSlug } = await params;
+   return englishRouteMetadata(["khach-san", slug, "phong", roomSlug]);
+ }
+-export default function EnglishRoom(props: Props) { return <RoomPage {...props} />; }
++export default function EnglishRoom(props: Props) { return <RoomDetails {...props} language="en" />; }
+diff --git a/app/khach-san/[slug]/page.tsx b/app/khach-san/[slug]/page.tsx
+index 9d2cb11..2a5ca4b 100644
+--- a/app/khach-san/[slug]/page.tsx
++++ b/app/khach-san/[slug]/page.tsx
+@@ -289,7 +289,8 @@ function hasConsistentCoordinates(hotel: Hotel): boolean {
+ function createHotelStructuredData(
+   hotel: Hotel,
+   rooms: ClientRoom[],
+-  faqs: HotelFaq[]
++  faqs: HotelFaq[],
++  language: "vi" | "en"
+ ): Record<string, unknown> {
+   const baseUrl =
+     process.env.NEXT_PUBLIC_SITE_URL ||
+@@ -298,22 +299,23 @@ function createHotelStructuredData(
+   const siteUrl =
+     baseUrl.replace(/\/+$/, "");
+ 
++  const english = language === "en";
++  const homeUrl = siteUrl + (english ? "/en" : "");
+   const hotelName =
+-    hotel.name_vi ||
+-    hotel.name_en ||
++    (english ? hotel.name_en : hotel.name_vi || hotel.name_en) ||
+     "Huyen's Hotels & Stays";
+ 
+   const seoConfig =
+     HOTEL_SEO[hotel.slug];
+ 
+   const hotelDescription =
+-    createHotelMetaDescription(
++    english ? hotel.description_en : createHotelMetaDescription(
+       hotel,
+       seoConfig
+     );
+ 
+   const hotelUrl =
+-    `${siteUrl}/khach-san/${hotel.slug}`;
++    `${homeUrl}/khach-san/${hotel.slug}`;
+ 
+   const hotelImage =
+     normalizeImageUrl(
+@@ -324,21 +326,19 @@ function createHotelStructuredData(
+   const roomStructuredData: StructuredRoom[] =
+     rooms
+       .filter((room) =>
+-        isActiveStatus(room.status)
++        isActiveStatus(room.status) && (!english || Boolean(room.name_en?.trim() && room.description_en?.trim()))
+       )
+       .map((room) => {
+         const roomName =
+-          room.name_vi ||
+-          room.name_en ||
++          (english ? room.name_en : room.name_vi || room.name_en) ||
+           "Phòng lưu trú";
+ 
+         const roomDescription =
+-          room.description_vi ||
+-          room.description_en ||
++          (english ? room.description_en : room.description_vi || room.description_en) ||
+           undefined;
+ 
+         const roomUrl =
+-          `${siteUrl}/khach-san/${encodeURIComponent(hotel.slug)}/phong/${encodeURIComponent(canonicalRoomSlug(hotel.slug, room.slug))}`;
++          `${homeUrl}/khach-san/${encodeURIComponent(hotel.slug)}/phong/${encodeURIComponent(canonicalRoomSlug(hotel.slug, room.slug))}`;
+ 
+         const roomId =
+           `${roomUrl}#room`;
+@@ -383,17 +383,13 @@ function createHotelStructuredData(
+           };
+         }
+ 
+-        if (
+-          room.beds_vi ||
+-          room.beds_en
+-        ) {
++        const beds = english ? room.beds_en : room.beds_vi || room.beds_en;
++        if (beds) {
+           roomData.bed = {
+             "@type":
+               "BedDetails",
+             typeOfBed:
+-              room.beds_vi ||
+-              room.beds_en ||
+-              "Bed",
++              beds,
+           };
+         }
+ 
+@@ -414,7 +410,7 @@ function createHotelStructuredData(
+         }
+ 
+         const amenities =
+-          getRoomAmenities(room);
++          english ? [] : getRoomAmenities(room);
+ 
+         if (amenities.length > 0) {
+           roomData.amenityFeature =
+@@ -486,8 +482,7 @@ function createHotelStructuredData(
+     address: {
+       "@type": "PostalAddress",
+       streetAddress:
+-        hotel.address_vi ||
+-        hotel.address_en ||
++        (english ? hotel.address_en : hotel.address_vi || hotel.address_en) ||
+         undefined,
+       addressLocality: "Ho Chi Minh City",
+       addressRegion: "Ho Chi Minh City",
+@@ -557,15 +552,15 @@ function createHotelStructuredData(
+       {
+         "@type": "ListItem",
+         position: 1,
+-        name: "Trang chủ",
+-        item: siteUrl,
++        name: english ? "Home" : "Trang chủ",
++        item: homeUrl,
+       },
+       {
+         "@type": "ListItem",
+         position: 2,
+-        name: "Khách sạn",
++        name: english ? "Rooms" : "Khách sạn",
+         item:
+-          `${siteUrl}/phong`,
++          `${homeUrl}/phong`,
+       },
+       {
+         "@type": "ListItem",
+@@ -579,8 +574,8 @@ function createHotelStructuredData(
+   const validFaqs =
+     faqs.filter(
+       (faq) =>
+-        faq.question_vi?.trim() &&
+-        faq.answer_vi?.trim()
++        (english ? faq.question_en : faq.question_vi)?.trim() &&
++        (english ? faq.answer_en : faq.answer_vi)?.trim()
+     );
+ 
+   if (validFaqs.length > 0) {
+@@ -593,11 +588,11 @@ function createHotelStructuredData(
+           (faq) => ({
+             "@type": "Question",
+             name:
+-              faq.question_vi.trim(),
++              (english ? faq.question_en : faq.question_vi)?.trim(),
+             acceptedAnswer: {
+               "@type": "Answer",
+               text:
+-                faq.answer_vi.trim(),
++                (english ? faq.answer_en : faq.answer_vi)?.trim(),
+             },
+           })
+         ),
+@@ -741,9 +736,14 @@ export async function generateStaticParams() {
+   );
+ }
+ 
+-export default async function HotelDetailPage({
++export default function HotelDetailPage(props: PageProps) {
++  return <HotelDetails {...props} language="vi" />;
++}
++
++export async function HotelDetails({
+   params,
+-}: PageProps) {
++  language,
++}: PageProps & { language: "vi" | "en" }) {
+   const { slug } =
+     await params;
+ 
+@@ -856,7 +856,8 @@ export default async function HotelDetailPage({
+     createHotelStructuredData(
+       hotel,
+       clientRooms,
+-      syncedFaqs
++      syncedFaqs,
++      language
+     );
+ 
+   return (
+diff --git a/app/khach-san/[slug]/phong/[roomSlug]/page.tsx b/app/khach-san/[slug]/phong/[roomSlug]/page.tsx
+index a0c885c..45794b1 100644
+--- a/app/khach-san/[slug]/phong/[roomSlug]/page.tsx
++++ b/app/khach-san/[slug]/phong/[roomSlug]/page.tsx
+@@ -1,5 +1,5 @@
+ import { languageAlternates } from "@/app/lib/localized-path";
+-import { canonicalRoomSlug } from "@/app/lib/room-seo-slugs";
++import { canonicalRoomSlug, legacyRoomSlug } from "@/app/lib/room-seo-slugs";
+ import { districtOnePlace } from "../../../../lib/local-schema";
+ import { cleanSeoText, seoDescription, seoHotelName } from "../../../../lib/seo";
+ import RoomDetailClient from "./RoomDetailClient";
+@@ -89,11 +89,12 @@ export async function generateMetadata({
+     };
+   }
+ 
+-  const { data: room } = await supabase
++  const { data: matchingRooms } = await supabase
+     .from("rooms")
+     .select(
+       `
+         id,
++        slug,
+         name_vi,
+         name_en,
+         description_vi,
+@@ -105,10 +106,10 @@ export async function generateMetadata({
+       `
+     )
+     .eq("hotel_id", hotel.id)
+-    .eq("slug", roomSlug)
+-    .eq("status", "active")
+-    .maybeSingle();
++    .in("slug", [roomSlug, legacyRoomSlug(slug, roomSlug)])
++    .eq("status", "active");
+ 
++  const room = matchingRooms?.find(row => row.slug === roomSlug) ?? matchingRooms?.[0];
+   if (!room) {
+     return {
+       title: `${hotel.name_vi} — Phòng không tồn tại`,
+@@ -485,9 +486,14 @@ export async function generateStaticParams() {
+   });
+ }
+ 
+-export default async function RoomDetailPage({
++export default function RoomDetailPage(props: Props) {
++  return <RoomDetails {...props} language="vi" />;
++}
++
++export async function RoomDetails({
+   params,
+-}: Props) {
++  language,
++}: Props & { language: "en" | "vi" }) {
+   const { slug, roomSlug } =
+     await params;
+ 
+@@ -523,15 +529,15 @@ export default async function RoomDetailPage({
+ 
+     if (hotel) {
+       const {
+-        data: roomData,
++        data: matchingRooms,
+         error: roomError,
+       } = await supabase
+         .from("rooms")
+         .select(ROOM_SELECT)
+         .eq("hotel_id", hotel.id)
+-        .eq("slug", roomSlug)
+-        .eq("status", "active")
+-        .maybeSingle();
++        .in("slug", [roomSlug, legacyRoomSlug(slug, roomSlug)])
++        .eq("status", "active");
++      const roomData = matchingRooms?.find(row => row.slug === roomSlug) ?? matchingRooms?.[0];
+ 
+       if (roomError) {
+         console.error(
+@@ -662,21 +668,21 @@ export default async function RoomDetailPage({
+     | Record<string, unknown>
+     | null = null;
+ 
++  const english = language === "en";
++  const homeUrl = siteUrl + (english ? "/en" : "");
+   if (hotel && room) {
+     const hotelName =
+       cleanText(
+-        hotel.name_vi ||
+-          hotel.name_en
++        english ? hotel.name_en : hotel.name_vi || hotel.name_en
+       );
+ 
+     const roomName =
+       cleanText(
+-        room.name_vi ||
+-          room.name_en
++        english ? room.name_en : room.name_vi || room.name_en
+       );
+ 
+     const roomUrl =
+-      `${siteUrl}/khach-san/${encodeURIComponent(slug)}/phong/${encodeURIComponent(canonicalRoomSlug(slug, roomSlug))}`;
++      `${homeUrl}/khach-san/${encodeURIComponent(slug)}/phong/${encodeURIComponent(canonicalRoomSlug(slug, roomSlug))}`;
+ 
+     const roomImage =
+       media.length > 0
+@@ -688,8 +694,7 @@ export default async function RoomDetailPage({
+ 
+     const roomDescription =
+       cleanText(
+-        room.description_vi ||
+-          room.description_en
++        english ? room.description_en : room.description_vi || room.description_en
+       );
+ 
+     const roomSchema: Record<
+@@ -700,10 +705,10 @@ export default async function RoomDetailPage({
+       "@id":
+         roomUrl + "#room",
+       name: roomName,
+-      containedInPlace: { "@id": `${siteUrl}/khach-san/${slug}#hotel` },
++      containedInPlace: { "@id": `${homeUrl}/khach-san/${slug}#hotel` },
+       description:
+-        roomDescription ||
+-        `${roomName} tại ${hotelName}.`,
++        roomDescription || (english ? roomName + " at " + hotelName :
++        `${roomName} tại ${hotelName}.`),
+       url: roomUrl,
+     };
+ 
+@@ -744,17 +749,13 @@ export default async function RoomDetailPage({
+       };
+     }
+ 
+-    if (
+-      room.beds_vi ||
+-      room.beds_en
+-    ) {
++    const beds = english ? room.beds_en : room.beds_vi || room.beds_en;
++    if (beds) {
+       roomSchema.bed = {
+         "@type":
+           "BedDetails",
+         typeOfBed:
+-          room.beds_vi ||
+-          room.beds_en ||
+-          "Bed",
++          beds,
+       };
+     }
+ 
+@@ -774,11 +775,11 @@ export default async function RoomDetailPage({
+         {
+           "@type": "Hotel",
+           "@id":
+-            `${siteUrl}/khach-san/${slug}#hotel`,
++            `${homeUrl}/khach-san/${slug}#hotel`,
+           name: hotelName,
+           containedInPlace: districtOnePlace,
+           url:
+-            `${siteUrl}/khach-san/${slug}`,
++            `${homeUrl}/khach-san/${slug}`,
+         },
+         roomSchema,
+         {
+@@ -793,17 +794,17 @@ export default async function RoomDetailPage({
+                 "ListItem",
+               position: 1,
+               name:
+-                "Trang chủ",
+-              item: siteUrl,
++                english ? "Home" : "Trang chủ",
++              item: homeUrl,
+             },
+             {
+               "@type":
+                 "ListItem",
+               position: 2,
+               name:
+-                "Khách sạn",
++                english ? "Rooms" : "Khách sạn",
+               item:
+-                `${siteUrl}/phong`,
++                `${homeUrl}/phong`,
+             },
+             {
+               "@type":
+@@ -812,7 +813,7 @@ export default async function RoomDetailPage({
+               name:
+                 hotelName,
+               item:
+-                `${siteUrl}/khach-san/${slug}`,
++                `${homeUrl}/khach-san/${slug}`,
+             },
+             {
+               "@type":
+@@ -857,4 +858,4 @@ export default async function RoomDetailPage({
+       />
+     </>
+   );
+-}
+\ No newline at end of file
++}
+diff --git a/app/lib/blog-content.ts b/app/lib/blog-content.ts
+index e26df7b..8f2f04e 100644
+--- a/app/lib/blog-content.ts
++++ b/app/lib/blog-content.ts
+@@ -1,17 +1,35 @@
++import { localizedHref } from "./localized-path";
++import { canonicalSeoPath } from "./room-seo-slugs";
++
+ export type BlogBlock = { type: "heading" | "paragraph"; text: string };
+ export function parseBlogContent(content: string): BlogBlock[] {
+   return content.replace(/\r\n/g, "\n").replace(/\\r\\n|\\n/g, "\n").split(/\n\s*\n/).map(text => text.trim()).filter(Boolean).map(text => ({
+-    type: /^#{2,3}\s+/.test(text) || (text.length <= 100 && !text.includes("\n") && !/https?:\/\//.test(text) && !/[.!…]$/.test(text)) ? "heading" : "paragraph",
++    type: /^#{2,3}\s+/.test(text) || (text.length <= 100 && !text.includes("\n") && !splitBlogLinks(text).some(part => part.href) && !/[.!…]$/.test(text)) ? "heading" : "paragraph",
+     text: text.replace(/^#{2,3}\s+/, ""),
+   }));
+ }
+ export function splitBlogLinks(text: string) {
+-  return text.split(/(https?:\/\/[^\s<>]+)/g).filter(Boolean).map(part => {
+-    if (!/^https?:\/\//.test(part)) return { text: part };
++  return text.split(/(https?:\/\/[^\s<>]+|(?<![\w/:])\/[a-z][\w%-]*(?:[/?#][^\s<>]*)?)/gi).filter(Boolean).map(part => {
++    if (!/^https?:\/\/|^\/[a-z]/i.test(part)) return { text: part };
+     const href = part.replace(/[.,;!?)]*$/, "");
++    if (href.startsWith("/")) return { text: href, href, suffix: part.slice(href.length) };
+     try { const url = new URL(href);
+       if (url.protocol !== "https:" && url.protocol !== "http:") return { text: part };
+       return { text: href, href, suffix: part.slice(href.length) };
+     } catch { return { text: part }; }
+   });
+ }
++
++export function englishBlogHref(href: string, translatedPaths: readonly string[], siteUrl: string) {
++  try {
++    const site = new URL(siteUrl);
++    const url = new URL(href, site);
++    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return href;
++    if (![site.host, "www.huyenhotels.com", "huyenhotels.com"].includes(url.host)) return href;
++    const path = canonicalSeoPath(url.pathname.replace(/\/+$/, "") || "/");
++    if (!translatedPaths.includes(path) && path !== "/tim-phong" && path !== "/dat-phong") return href;
++    return localizedHref(path, "en") + url.search + url.hash;
++  } catch {
++    return href;
++  }
++}
+diff --git a/app/lib/english-data.ts b/app/lib/english-data.ts
+index 3e0b481..ec02d60 100644
+--- a/app/lib/english-data.ts
++++ b/app/lib/english-data.ts
+@@ -1,6 +1,7 @@
+ import { createClient } from "@supabase/supabase-js";
+ import type { Hotel, Room } from "../khach-san/[slug]/hotel-data";
+ import { cleanSeoText, seoDescription } from "./seo";
++import { canonicalRoomSlug } from "./room-seo-slugs";
+ 
+ export type EnglishPost = { slug: string; title_en: string; excerpt_en: string | null; content_en: string | null; image: string | null; date: string; updated_at: string | null };
+ export type EnglishData = { kind: "home" | "rooms" | "blog" | "hotel" | "room" | "article"; path: string; title: string; description: string; hotels: Hotel[]; rooms: Room[]; posts: EnglishPost[]; hotel: Hotel | null; room: Room | null; post: EnglishPost | null };
+@@ -52,6 +53,7 @@ export async function englishPage(segments: string[]): Promise<EnglishData | nul
+   const rooms = inventory.rooms.filter(r => r.hotel_id === hotel.id);
+   if (segments.length === 2) return { ...result, kind: "hotel", hotel, rooms, title: hotel.name_en + " – " + (hotelFocus[hotel.slug] || "Ho Chi Minh City"), description: seoDescription(hotel.description_en || "Compare rooms and rates for your stay in Ho Chi Minh City.") };
+   if (segments.length !== 4 || segments[2] !== "phong") return null;
+-  const room = rooms.find(r => r.slug === segments[3]);
++  const room = rooms.find(r => r.slug === segments[3])
++    ?? rooms.find(r => canonicalRoomSlug(hotel.slug, r.slug) === segments[3]);
+   return room ? { ...result, kind: "room", hotel, room, rooms, title: cleanSeoText(room.name_en) + " – " + hotel.name_en, description: seoDescription(room.description_en || "View room details and check availability for your dates.") } : null;
+ }
+diff --git a/app/lib/english-route-metadata.ts b/app/lib/english-route-metadata.ts
+index 1b9885a..07897f6 100644
+--- a/app/lib/english-route-metadata.ts
++++ b/app/lib/english-route-metadata.ts
+@@ -3,7 +3,7 @@ import { englishPage } from "./english-data";
+ import { canonicalSeoPath } from "./room-seo-slugs";
+ import { localizedHref } from "./localized-path";
+ 
+-const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://huyenhotels.com").replace(/\/$/, "");
++const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://huyenhotels.com").replace(/\/+$/, "");
+ 
+ export async function englishRouteMetadata(parts: string[]): Promise<Metadata> {
+   const data = await englishPage(parts);
+@@ -12,8 +12,7 @@ export async function englishRouteMetadata(parts: string[]): Promise<Metadata> {
+   const englishPath = localizedHref(path, "en");
+   const enUrl = base + englishPath;
+   const viUrl = base + (path === "/" ? "" : path);
+-  const title = data.kind === "article" ? (data.post?.title_en || data.title) : data.title;
+-  const description = data.kind === "article" ? (data.post?.excerpt_en || data.description) : data.description;
++  const { title, description } = data;
+   return {
+     title: title + " | Huyen's Hotels & Stays",
+     description,
+diff --git a/app/phong/bolt/copy.ts b/app/phong/bolt/copy.ts
+index 650e633..402ce37 100644
+--- a/app/phong/bolt/copy.ts
++++ b/app/phong/bolt/copy.ts
+@@ -3,10 +3,10 @@ import type { Lang } from './types';
+ export const copy = {
+   hero: {
+     eyebrow: { vi: 'Huyen\u2019s Hotels & Stays', en: 'Huyen\u2019s Hotels & Stays' },
+-    title: { vi: 'T\u00ECm kh\u00F4ng gian d\u00E0nh ri\u00EAng cho b\u1EA1n.', en: 'Find a space that feels like yours.' },
++    title: { vi: 'T\u00ECm kh\u00F4ng gian d\u00E0nh ri\u00EAng cho b\u1EA1n.', en: 'Hotels, Guesthouses & Rooms in Ho Chi Minh City' },
+     description: {
+       vi: 'Khám phá bộ sưu tập phòng tại hệ thống Huyen’s Hotels & Stays, từ những căn phòng ấm cúng, tiện nghi đến các không gian lưu trú phù hợp cho cả kỳ nghỉ ngắn ngày và dài hạn. Mỗi loại phòng mang một nét riêng, giúp bạn dễ dàng so sánh và lựa chọn không gian phù hợp với nhu cầu của mình.',
+-      en: 'Explore the room collection at Huyen’s Hotels & Stays, from cosy, comfortable rooms to spaces suited for both short visits and extended stays. Each room type has its own character, making it easy to compare options and find the space that suits your needs.',
++      en: 'Find a space that feels like yours. Compare rooms and rates for short visits and longer stays.',
+     },
+     cta: { vi: 'Kh\u00E1m ph\u00E1 c\u00E1c lo\u1EA1i ph\u00F2ng', en: 'Explore our rooms' },
+     imageNote: { vi: '\u1EA2nh minh h\u1ECDa', en: 'Illustration' },
+diff --git a/app/sitemap.ts b/app/sitemap.ts
+index bd3bd91..a998db5 100644
+--- a/app/sitemap.ts
++++ b/app/sitemap.ts
+@@ -1,5 +1,4 @@
+-import { englishInventory, englishPaths } from "./lib/english-data";
+-import { canonicalRoomSlug, canonicalSeoPath } from "./lib/room-seo-slugs";
++import { canonicalRoomSlug } from "./lib/room-seo-slugs";
+ import { languageAlternates, localizedHref } from "./lib/localized-path";
+ import type { MetadataRoute } from "next";
+ import { createClient } from "@supabase/supabase-js";
+@@ -15,12 +14,16 @@ const siteUrl = baseUrl.replace(/\/+$/, "");
+ 
+ type HotelRow = {
+   id: number;
++  name_en: string | null;
++  description_en: string | null;
+   slug: string;
+   updated_at: string | null;
+ };
+ 
+ type RoomRow = {
+   hotel_id: number;
++  name_en: string | null;
++  description_en: string | null;
+   slug: string;
+   updated_at: string | null;
+ };
+@@ -28,6 +31,8 @@ type RoomRow = {
+ type BlogPostRow = {
+   slug: string;
+   date: string | null;
++  title_en: string | null;
++  content_en: string | null;
+   updated_at: string | null;
+ };
+ 
+@@ -144,17 +149,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+     ] = await Promise.all([
+       supabase
+         .from("hotels")
+-        .select("id, slug")
++        .select("id, slug, name_en, description_en")
+         .eq("status", "active"),
+ 
+       supabase
+         .from("rooms")
+-        .select("hotel_id, slug")
++        .select("hotel_id, slug, name_en, description_en")
+         .eq("status", "active"),
+ 
+       supabase
+         .from("blog_posts")
+-        .select("slug, date, updated_at")
++        .select("slug, date, updated_at, title_en, content_en")
+         .eq("status", "active")
+         .order("date", {
+           ascending: false,
+@@ -255,18 +260,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+         priority: 0.7,
+       }));
+ 
+-  const english = englishPaths(await englishInventory())
+-    .map(parts => parts.length ? "/" + parts.map(encodeURIComponent).join("/") : "/")
+-    .map(canonicalSeoPath)
+-    .filter((url, index, urls) => urls.indexOf(url) === index);
+-  const paired = new Set(english);
++  // Build both language sets from the same inventory used for Vietnamese URLs.
++  const paired = new Set(["/", "/phong", "/blog"]);
++  const translatedHotelIds = new Set<number>();
++  for (const hotel of activeHotels) {
++    if (!hotel.slug?.trim() || !hotel.name_en?.trim() || !hotel.description_en?.trim()) continue;
++    translatedHotelIds.add(hotel.id);
++    paired.add("/khach-san/" + encodeURIComponent(hotel.slug));
++  }
++  for (const room of activeRooms) {
++    if (!translatedHotelIds.has(room.hotel_id) || !room.slug?.trim() || !room.name_en?.trim() || !room.description_en?.trim()) continue;
++    const hotelSlug = hotelSlugById.get(room.hotel_id)!;
++    paired.add("/khach-san/" + encodeURIComponent(hotelSlug) + "/phong/" + encodeURIComponent(canonicalRoomSlug(hotelSlug, room.slug)));
++  }
++  for (const post of activeBlogPosts) {
++    if (post.slug?.trim() && post.title_en?.trim() && post.content_en?.trim()) {
++      paired.add("/blog/" + encodeURIComponent(post.slug));
++    }
++  }
+   const vietnamese = [...staticUrls, ...hotelUrls, ...roomUrls, ...blogUrls].map(entry => {
+     const path = new URL(entry.url).pathname;
+     return paired.has(path) ? { ...entry, alternates: { languages: languageAlternates(path, siteUrl).languages } } : entry;
+   });
+   return uniqueSitemap([
+     ...vietnamese,
+-    ...english.map(path => ({
++    ...[...paired].map(path => ({
+       url: siteUrl + localizedHref(path, "en"),
+       changeFrequency: "weekly" as const,
+       priority: 0.7,
+diff --git a/proxy.ts b/proxy.ts
+index 8333a61..4c2f007 100644
+--- a/proxy.ts
++++ b/proxy.ts
+@@ -2,7 +2,6 @@ import type { NextRequest } from "next/server";
+ import { NextResponse } from "next/server";
+ import {
+   canonicalRoomSlug,
+-  legacyRoomSlug,
+ } from "./app/lib/room-seo-slugs";
+ 
+ export function proxy(request: NextRequest) {
+@@ -36,17 +35,6 @@ export function proxy(request: NextRequest) {
+     return NextResponse.redirect(url, 308);
+   }
+ 
+-  const legacy = legacyRoomSlug(hotel, slug);
+-
+-  if (legacy !== slug) {
+-    url.pathname =
+-      "/" + prefix + "khach-san/" +
+-      hotel + "/phong/" +
+-      encodeURIComponent(legacy);
+-
+-    return NextResponse.rewrite(url);
+-  }
+-
+   return NextResponse.next();
+ }
+ 
+diff --git a/scripts/localized-path.test.cjs b/scripts/localized-path.test.cjs
+index 05e8ee0..1aece01 100644
+--- a/scripts/localized-path.test.cjs
++++ b/scripts/localized-path.test.cjs
+@@ -6,6 +6,18 @@ const ts = require("typescript");
+ const result = { exports: {} };
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync("app/lib/localized-path.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: result.exports });
+ const { localizedHref, languageAlternates } = result.exports;
++const roomSlugs = ts.transpileModule(fs.readFileSync("app/lib/room-seo-slugs.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
++const roomExports = {};
++vm.runInNewContext(roomSlugs, { exports: roomExports });
++const blogExports = {};
++vm.runInNewContext(ts.transpileModule(fs.readFileSync("app/lib/blog-content.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, {
++  URL, exports: blogExports,
++  require(name) {
++    if (name === "./localized-path") return result.exports;
++    assert.equal(name, "./room-seo-slugs");
++    return roomExports;
++  },
++});
+ test("English navigation preserves booking query parameters and anchors", () => {
+   assert.equal(localizedHref("/tim-phong?hotel=anh-kim-hotel&room=standard-double", "en"), "/en/tim-phong?hotel=anh-kim-hotel&room=standard-double");
+   assert.equal(localizedHref("/#hotels", "en"), "/en/#hotels");
+@@ -21,3 +33,19 @@ test("alternates point to distinct canonical pairs without translating slugs", (
+   assert.equal(result.canonical, result.languages["vi-VN"]);
+   assert.equal(result.languages["x-default"], result.canonical);
+ });
++
++test("English blog links resolve only translated paths and use canonical room slugs", () => {
++  const { englishBlogHref, parseBlogContent, splitBlogLinks } = blogExports;
++  const site = "https://huyenhotels.com";
++  const room = "/khach-san/anh-kim-hotel/phong/deluxe-double-balcony";
++  const targets = [room];
++  assert.equal(englishBlogHref(site + "/khach-san/anh-kim-hotel/phong/deluxe%20double/?guests=2#rates", targets, site), "/en" + room + "?guests=2#rates");
++  assert.equal(englishBlogHref("/tim-phong?guests=2", targets, site), "/en/tim-phong?guests=2");
++  for (const href of ["/lien-he", "/blog/untranslated", "/en" + room, "https://example.com" + room]) {
++    assert.equal(englishBlogHref(href, targets, site), href);
++  }
++  assert.equal(parseBlogContent("See /tim-phong")[0].type, "paragraph");
++  const [, part] = splitBlogLinks("See /tim-phong?guests=2#dates).");
++  assert.equal(part.href, "/tim-phong?guests=2#dates");
++  assert.equal(part.suffix, ").");
++});

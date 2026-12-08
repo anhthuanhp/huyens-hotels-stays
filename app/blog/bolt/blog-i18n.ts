@@ -61,7 +61,7 @@ export function getBlogCopy(language: Language) {
 }
 
 export function getPostTitle(post: BlogPost, language: Language) {
-  return (language === "en" ? post.title_en || post.title_vi : post.title_vi) || post.title_en;
+  return ((language === "en" ? post.title_en || post.title_vi : post.title_vi) || post.title_en || "").normalize("NFC");
 }
 
 export function getPostExcerpt(post: BlogPost, language: Language) {

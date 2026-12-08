@@ -1,5 +1,5 @@
 import { FACEBOOK_PAGE_URL, INSTAGRAM_PAGE_URL, THREADS_PAGE_URL } from "./lib/social";
-import { staticMetadata } from "./lib/seo";
+import { DEFAULT_SHARE_IMAGE, staticMetadata } from "./lib/seo";
 import type { Metadata } from "next";
 import { cache } from "react";
 import {
@@ -8,6 +8,7 @@ import {
 } from "@supabase/supabase-js";
 
 import HomeClient from "./HomeClient";
+import { getRoomsData } from "./phong/rooms-data";
 import { HOME_FAQ_GROUPS } from "./data/home-faq";
 
 export const revalidate = 60;
@@ -24,7 +25,7 @@ const SEO_TITLE = (homeMetadata.title as { absolute: string }).absolute;
 const SEO_DESCRIPTION = homeMetadata.description!;
 
 const FALLBACK_OG_IMAGE =
-  `${SITE_URL}/images/huyens-hotels-stays-logo.webp`;
+  `${SITE_URL}${DEFAULT_SHARE_IMAGE}`;
 
 type Hotel = {
   id: number;
@@ -734,6 +735,7 @@ function toSafeJsonLd(
 ========================================================= */
 
 export default async function HomePage() {
+  const [home, roomCollection] = await Promise.all([getHomepageData(), getRoomsData()]);
   const {
     heroSlides,
     hotels,
@@ -741,7 +743,7 @@ export default async function HomePage() {
     hotelOTAs,
     customerReviews,
     latestPosts,
-  } = await getHomepageData();
+  } = home;
 
   return (
     <>
@@ -759,6 +761,7 @@ export default async function HomePage() {
       />
 
       <HomeClient
+        roomCollection={roomCollection}
         heroSlides={heroSlides}
         hotels={hotels}
         hotelCovers={hotelCovers}

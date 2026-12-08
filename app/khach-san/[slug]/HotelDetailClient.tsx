@@ -690,6 +690,7 @@ export default function HotelDetailClient({
 
                             <Link
                               href={`/khach-san/${initialHotel.slug}/phong/${canonicalRoomSlug(initialHotel.slug, room.slug)}`}
+                              aria-label={language === "vi" ? `Chi tiết phòng ${roomName}` : `Details for ${roomName}`}
                               className="shrink-0 text-sm font-medium text-mist transition hover:text-brand"
                             >
                               {language === "vi"
@@ -784,12 +785,15 @@ export default function HotelDetailClient({
                                 type="button"
                                 onClick={() => toggleRoom(room.id)}
                                 aria-expanded={expandedRoomIds.includes(room.id)}
-                                className="flex w-full items-center justify-between rounded-lg border border-brand/25 bg-sage/60 px-4 py-3 text-sm font-bold uppercase tracking-wide text-brand transition-colors hover:border-brand hover:bg-sage"
+                                aria-label={expandedRoomIds.includes(room.id)
+                                  ? (language === "vi" ? `Thu gọn thông tin phòng ${roomName}` : `Show less about ${roomName}`)
+                                  : (language === "vi" ? `Xem đầy đủ thông tin phòng ${roomName} tại ${hotelName}` : `View all details for ${roomName} at ${hotelName}`)}
+                                className="flex w-full items-center justify-between rounded-lg border border-brand/25 bg-sage/60 px-4 py-3 text-sm font-bold text-brand transition-colors hover:border-brand hover:bg-sage"
                               >
                                 <span>
                                   {expandedRoomIds.includes(room.id)
-                                    ? (language === "vi" ? "THU GỌN" : "SHOW LESS")
-                                    : (language === "vi" ? "XEM ĐẦY ĐỦ THÔNG TIN" : "VIEW ALL DETAILS")}
+                                    ? (language === "vi" ? "Thu gọn" : "Show less")
+                                    : (language === "vi" ? "Xem đầy đủ thông tin" : "View all details")}
                                 </span>
                                 <svg
                                   aria-hidden="true"
@@ -833,6 +837,7 @@ export default function HotelDetailClient({
 
                             <Link
                               href={bookingUrl}
+                              aria-label={language === "vi" ? `Đặt phòng ${roomName}` : `Book now: ${roomName}`}
                               prefetch={false}
                               className="inline-flex min-w-[120px] items-center justify-center rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-accent"
                             >
