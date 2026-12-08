@@ -65,24 +65,51 @@ export default function BookingPolicyPage() {
 
           <section>
             <h2 className="text-xl font-semibold text-neutral-900">
-              3. Giá phòng
+              3. Chính sách giá và thanh toán
             </h2>
 
             <p className="mt-3">
-              Giá phòng được hiển thị trên website có thể thay đổi tùy theo
-              thời điểm, loại phòng, thời gian lưu trú, số lượng khách và các
-              chương trình giá đang được áp dụng.
+              Giá phòng được áp dụng theo mức giá được Huyen&apos;s Hotels
+              &amp; Stays công bố tại thời điểm khách thực hiện đặt phòng.
+              Giá có thể thay đổi tùy theo loại phòng, thời gian lưu trú,
+              số lượng khách, thời điểm đặt phòng và các chương trình ưu đãi
+              đang áp dụng.
             </p>
 
             <p className="mt-3">
-              Giá và tổng tiền được hiển thị tại thời điểm xác nhận đặt phòng
-              là cơ sở để xử lý đơn đặt phòng, trừ trường hợp có sai sót rõ
-              ràng về giá hoặc thông tin hệ thống.
+              Giá phòng được xác nhận tại thời điểm đặt phòng và áp dụng
+              theo thông tin đặt phòng mà khách đã lựa chọn. Các khoản phí
+              hoặc dịch vụ phát sinh ngoài nội dung đặt phòng, nếu có, sẽ
+              được thông báo cho khách trước khi thực hiện.
             </p>
 
             <p className="mt-3">
-              Các khoản phí phát sinh ngoài giá phòng, nếu có, sẽ được thông
-              báo theo chính sách của từng cơ sở lưu trú.
+              Khách có trách nhiệm thanh toán đầy đủ các khoản tiền theo
+              thông tin và điều kiện của đặt phòng. Thời điểm và phương thức
+              thanh toán có thể khác nhau tùy theo loại phòng, hình thức
+              thuê và phương thức đặt phòng.
+            </p>
+
+            <p className="mt-3">
+              Website không thu tiền khi khách gửi yêu cầu đặt phòng. Việc
+              đặt cọc giữ phòng và thanh toán tiền thuê được thực hiện trực
+              tiếp với cơ sở lưu trú theo điều kiện đã xác nhận. Khách cần
+              xác nhận số tiền, thời hạn, phương thức thanh toán và điều
+              kiện hủy hoặc hoàn tiền trước khi thanh toán. Đối với thuê
+              theo tháng, tiền thuê trả trước khác với tiền cọc giữ phòng.
+            </p>
+
+            <p className="mt-3">
+              Đối với các khoản thanh toán trực tiếp tại cơ sở lưu trú,
+              khách có thể thanh toán bằng các phương thức mà cơ sở lưu trú
+              chấp nhận tại thời điểm nhận phòng hoặc trong thời gian lưu trú.
+            </p>
+
+            <p className="mt-3">
+              Trong trường hợp có sai sót rõ ràng về giá hoặc thông tin
+              thanh toán do lỗi hệ thống, Huyen&apos;s Hotels &amp; Stays
+              có quyền kiểm tra và xác nhận lại thông tin với khách trước
+              khi hoàn tất việc cung cấp dịch vụ.
             </p>
           </section>
 
