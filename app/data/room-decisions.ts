@@ -1,4 +1,4 @@
-export const roomDecisions: Record<string, { vi: string; en: string; alternative: string }> = {
+const roomDecisionsData: Record<string, { vi: string; en: string; alternative: string }> = {
   "anh-kim-hotel/standard-double": {
     "vi": "Nếu ưu tiên phòng nhỏ gọn để nghỉ sau khi ra ngoài, Standard Double không cửa sổ là lựa chọn để so sánh theo giá ngày ở. Nếu muốn có cửa sổ hoặc nhiều khoảng trống hơn cho hành lý, xem phòng Double có cửa sổ 18 m² thay vì mặc định mọi phòng đôi có cùng bố trí.",
     "en": "A compact windowless Standard Double can suit travellers spending much of the day out. If a window or more luggage space matters, compare the 18 m² Double with Window rather than assuming all double rooms share the same layout.",
@@ -70,3 +70,9 @@ export const roomDecisions: Record<string, { vi: string; en: string; alternative
     "alternative": "private-room"
   }
 };
+
+export const roomDecisions = Object.fromEntries(
+  Object.entries(roomDecisionsData).filter(
+    ([key]) => !key.startsWith("ae-guesthouse/") && !key.startsWith("huyenhomestay/")
+  )
+) as Record<string, { vi: string; en: string; alternative: string }>;
