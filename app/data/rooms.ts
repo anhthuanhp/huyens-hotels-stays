@@ -375,4 +375,4 @@ export const rooms: Room[] = [
 
     status: "active",
   },
-];
+].filter((room) => room.hotelSlug !== "ae-guesthouse" && room.hotelSlug !== "huyenhomestay");
