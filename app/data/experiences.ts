@@ -25,9 +25,7 @@ export const experiences: Experience[] = [
     image: "/images/experience/experience.jpg",
     hotelSlugs: [
       "anh-kim-hotel",
-      "ae-guesthouse",
       "huyen-house",
-      "huyenhomestay",
     ],
     status: "active",
   },
@@ -42,10 +40,9 @@ export const experiences: Experience[] = [
       "Experience the city through local food, from familiar street dishes to neighborhood favorites.",
     locationVi: "Trung tâm thành phố",
     locationEn: "Central Ho Chi Minh City",
-    image: "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/hotels/ae-guesthouse/ae-guesthouse-khach-san-anh-dai-dien-01-m147.webp",
+    image: "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/hotels/anh-kim-hotel/anh-kim-hotel-khach-san-anh-dai-dien-01-m97.webp",
     hotelSlugs: [
       "anh-kim-hotel",
-      "ae-guesthouse",
     ],
     status: "active",
   },
@@ -63,7 +60,6 @@ export const experiences: Experience[] = [
     image: "https://lltfkvpgzxybvzpqpjqk.supabase.co/storage/v1/object/public/website-media/hotels/huyen-house/huyen-house-khach-san-anh-dai-dien-01-m96.webp",
     hotelSlugs: [
       "huyen-house",
-      "huyenhomestay",
     ],
     status: "active",
   },
