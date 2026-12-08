@@ -772,11 +772,15 @@ export default function KhachSanPage() {
     }
   }
 
-  async function handleDelete(hotel: Hotel) {
+  async function handleDeactivate(hotel: Hotel) {
+    if (hotel.status !== "active") {
+      return;
+    }
+
     const confirmed = window.confirm(
-      'Bạn có chắc muốn xóa khách sạn "' +
+      'Ngừng kinh doanh "' +
         hotel.name_vi +
-        '" không?'
+        '" và ẩn khỏi website? Toàn bộ loại phòng sẽ chuyển sang "Ngừng bán". Lịch sử booking, đánh giá, OTA và dữ liệu GoHost iCal vẫn được giữ nguyên; không xóa dữ liệu.'
     );
 
     if (!confirmed) {
@@ -787,29 +791,35 @@ export default function KhachSanPage() {
     setError("");
 
     try {
-      const { error: deleteError } = await supabase
-        .from("hotels")
-        .delete()
-        .eq("id", hotel.id);
+      const { error: deactivateError } = await supabase.rpc(
+        "admin_deactivate_hotel",
+        { p_hotel_id: hotel.id }
+      );
 
-      if (deleteError) {
-        throw deleteError;
+      if (deactivateError) {
+        throw deactivateError;
       }
 
       setHotels(function (previous) {
-        return previous.filter(function (item) {
-          return item.id !== hotel.id;
+        return previous.map(function (item) {
+          return item.id === hotel.id
+            ? { ...item, status: "inactive" }
+            : item;
         });
       });
 
-      setMessage("Đã xóa khách sạn " + hotel.name_vi + ".");
+      setMessage(
+        "Đã ngừng kinh doanh " +
+          hotel.name_vi +
+          ". Cơ sở và các phòng đã được ẩn khỏi website; dữ liệu lịch sử vẫn được giữ nguyên."
+      );
     } catch (err: unknown) {
-      console.error("Delete hotel error:", err);
+      console.error("Deactivate hotel error:", err);
 
       setError(
         typeof err === "object" && err !== null && "message" in err && typeof err.message === "string"
           ? err.message
-          : "Không thể xóa khách sạn."
+          : "Không thể ngừng hoạt động khách sạn."
       );
     }
   }
@@ -1375,15 +1385,21 @@ export default function KhachSanPage() {
                               Sửa
                             </button>
 
-                            <button
-                              type="button"
-                              onClick={function () {
-                                handleDelete(hotel);
-                              }}
-                              className="rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-                            >
-                              Xóa
-                            </button>
+                            {hotel.status === "active" ? (
+                              <button
+                                type="button"
+                                onClick={function () {
+                                  handleDeactivate(hotel);
+                                }}
+                                className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm font-medium text-amber-700 hover:bg-amber-50"
+                              >
+                                Ngừng kinh doanh
+                              </button>
+                            ) : (
+                              <span className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-500">
+                                Đã ngừng
+                              </span>
+                            )}
                           </div>
                         </td>
                       </tr>
