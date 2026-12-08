@@ -457,9 +457,13 @@ export default function AdminRoomsPage() {
     await loadData();
   };
 
-  const deleteRoom = async (room: Room) => {
+  const deactivateRoom = async (room: Room) => {
+    if (room.status !== "active") {
+      return;
+    }
+
     const confirmed = window.confirm(
-      `Bạn có chắc muốn xóa loại phòng "${room.name_vi}"?\n\nNếu phòng này đã từng được dùng trong booking, database có thể không cho phép xóa.`
+      `Ngừng bán loại phòng "${room.name_vi}"? Phòng sẽ được ẩn khỏi website. Lịch sử booking, dữ liệu GoHost iCal và tiện nghi sẽ được giữ nguyên.`
     );
 
     if (!confirmed) {
@@ -470,14 +474,14 @@ export default function AdminRoomsPage() {
 
     const { error } = await supabase
       .from("rooms")
-      .delete()
+      .update({ status: "inactive" })
       .eq("id", room.id);
 
     if (error) {
-      console.error("Lỗi xóa phòng:", error);
+      console.error("Lỗi ngừng bán phòng:", error);
 
       window.alert(
-        `Không thể xóa phòng.\n\n${error.message}\n\nNếu phòng đã có booking, nên chuyển trạng thái sang "Ngừng bán" thay vì xóa.`
+        `Không thể ngừng bán phòng.\n\n${error.message}`
       );
 
       setDeleting(null);
@@ -485,7 +489,6 @@ export default function AdminRoomsPage() {
     }
 
     setDeleting(null);
-
     await loadData();
   };
 
@@ -802,16 +805,18 @@ export default function AdminRoomsPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            deleteRoom(room)
+                            deactivateRoom(room)
                           }
                           disabled={
-                            deleting === room.id
+                            deleting === room.id || room.status === "inactive"
                           }
-                          className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                          className="rounded-lg border border-amber-200 px-3 py-2 text-xs font-medium text-amber-700 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {deleting === room.id
-                            ? "Đang xóa..."
-                            : "Xóa"}
+                            ? "Đang ngừng..."
+                            : room.status === "active"
+                              ? "Ngừng bán"
+                              : "Đã ngừng bán"}
                         </button>
                       </div>
                     </td>
